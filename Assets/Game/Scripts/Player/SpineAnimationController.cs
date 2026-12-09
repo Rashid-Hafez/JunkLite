@@ -127,7 +127,7 @@ namespace junklite
         [SerializeField, Min(0f)] private float attackToAttackBlend = 0.067f;
         [Tooltip("Seconds to blend from a finished attack back to idle/run.")]
         [SerializeField] private float attackMixOut = 0.25f;
-        [SerializeField, Tooltip("Seconds to wait after an attack ends before blending back to idle/run.")] private float attackMixOutDelay = 0.05f;
+        [SerializeField, Min(0f), Tooltip("Seconds the attack's last frame holds after the clip ends, before blending back to idle/run. A new attack, hurt, dash or death cuts the hold short.")] private float attackMixOutDelay = 0.05f;
         [Tooltip("Attack clip speed while the arm still carries the default weapon (fists).")]
         [SerializeField, Range(0.1f, 3f)] private float fistAttackTimeScale = 1f;
         [Tooltip("Attack clip speed once an arm weapon (blades) has been acquired.")]
@@ -186,6 +186,9 @@ namespace junklite
         private bool attackActive = false;
         // Lunge/recoil velocity after a swing is not running: hold the stance until it fades or the player steers.
         private bool settlingFromAttack;
+        // Overwrite mode: the finished attack clip holding its last frame on the locomotion track.
+        private TrackEntry heldAttackEntry;
+        private float heldAttackUntil;
         private TrackEntry currentAttackEntry = null;
         private bool forceOverrideActive = false;
         private bool grabbedPoseActive;
@@ -345,6 +348,8 @@ namespace junklite
                 return;
 
             UpdateAttackHold();
+            if (UpdateHeldAttackPose())
+                return;
 
             bool facingRight = controller.IsFacingRight;
             bool flipped = facingRight != lastFacingRight;
@@ -773,11 +778,20 @@ namespace junklite
                 return;
             }
 
+            TrackEntry finished = currentAttackEntry;
             ClearCurrentAttack();
             attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
 
             if (skeletonAnimation != null)
-                skeletonAnimation.AnimationState.AddEmptyAnimation(overlayTrack, attackMixOut, attackMixOutDelay);
+            {
+                // A positive Spine delay counts from the START of the previous entry, in that entry's
+                // track time. The clip has already reached its end here, so count the hold from now:
+                // its last frame stays on screen for attackMixOutDelay seconds, then the blend-out starts.
+                float delay = finished != null && finished.TrackIndex == overlayTrack
+                    ? finished.TrackTime + attackMixOutDelay * Mathf.Max(finished.TimeScale, 0.0001f)
+                    : attackMixOutDelay;
+                skeletonAnimation.AnimationState.AddEmptyAnimation(overlayTrack, attackMixOut, delay);
+            }
 
             NotifyPlayerAttackComplete();
         }
@@ -793,9 +807,47 @@ namespace junklite
                 return;
             }
 
+            TrackEntry finished = currentAttackEntry;
             ClearCurrentAttack();
             attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
 
+            // Hold the last frame first; UpdateHeldAttackPose returns to locomotion when it runs out.
+            if (attackMixOutDelay > 0f && finished != null && !IsDead)
+            {
+                heldAttackEntry = finished;
+                heldAttackUntil = Time.time + attackMixOutDelay;
+                NotifyPlayerAttackComplete();
+                return;
+            }
+
+            ReturnFromOverwriteAttack();
+            NotifyPlayerAttackComplete();
+        }
+
+        /// <summary>
+        /// Overwrite mode: keeps the finished attack's last frame on screen for attackMixOutDelay seconds.
+        /// Returns true while holding, so locomotion does not replace the pose. Anything else that takes
+        /// the locomotion track (a new attack, hurt, dash, death, a skeleton swap) ends the hold.
+        /// </summary>
+        private bool UpdateHeldAttackPose()
+        {
+            if (heldAttackEntry == null) return false;
+
+            if (IsDead || skeletonAnimation.AnimationState.GetCurrent(locomotionTrack) != heldAttackEntry)
+            {
+                heldAttackEntry = null;
+                return false;
+            }
+
+            if (Time.time < heldAttackUntil) return true;
+
+            heldAttackEntry = null;
+            ReturnFromOverwriteAttack();
+            return false;
+        }
+
+        private void ReturnFromOverwriteAttack()
+        {
             // Return to appropriate locomotion
             if (playerState != null)
             {
@@ -813,8 +865,6 @@ namespace junklite
                 }
                 SnapAfterParryClip();
             }
-
-            NotifyPlayerAttackComplete();
         }
 
         private void OnAttackInterrupted()

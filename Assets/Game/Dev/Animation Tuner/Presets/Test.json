@@ -1,0 +1,199 @@
+{
+    "version": 1,
+    "name": "Test",
+    "savedAt": "2026-12-09 16:47",
+    "values": [
+        {
+            "key": "attackHoldDuration",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "attackMix",
+            "value": 0.0
+        },
+        {
+            "key": "attackMixOut",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "attackMixOutDelay",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "attackOverwrite",
+            "value": 1.0
+        },
+        {
+            "key": "attackReleaseSpeed",
+            "value": 1.600000023841858
+        },
+        {
+            "key": "attackToAttackBlend",
+            "value": 0.05000000074505806
+        },
+        {
+            "key": "dashExitBlend",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "dashTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "deathTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "depthRigMaxLateralRatio",
+            "value": 0.5
+        },
+        {
+            "key": "depthRunTimeScale",
+            "value": 0.699999988079071
+        },
+        {
+            "key": "doubleJumpBlend",
+            "value": 0.0
+        },
+        {
+            "key": "doubleJumpTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "downAttackTimeScale",
+            "value": 2.0
+        },
+        {
+            "key": "fistAttackTimeScale",
+            "value": 1.75
+        },
+        {
+            "key": "holdSquashScale.x",
+            "value": 1.0199999809265137
+        },
+        {
+            "key": "holdSquashScale.y",
+            "value": 0.9800000190734863
+        },
+        {
+            "key": "holdSquashTime",
+            "value": 0.05999999865889549
+        },
+        {
+            "key": "idleDelay",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "idleTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "jumpAirApexSpeed",
+            "value": 1.0499999523162842
+        },
+        {
+            "key": "jumpAirTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "jumpStartTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "landIntoRunPortion",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "landToRunBlend",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "landingTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "locomotionBlend",
+            "value": 0.0
+        },
+        {
+            "key": "maxRunTimeScale",
+            "value": 1.2999999523162842
+        },
+        {
+            "key": "minRunTimeScale",
+            "value": 0.800000011920929
+        },
+        {
+            "key": "releaseStretchScale.x",
+            "value": 0.9800000190734863
+        },
+        {
+            "key": "releaseStretchScale.y",
+            "value": 1.0199999809265137
+        },
+        {
+            "key": "releaseStretchTime",
+            "value": 0.05000000074505806
+        },
+        {
+            "key": "runStopFadeStart",
+            "value": 0.6000000238418579
+        },
+        {
+            "key": "runStopTimeScale",
+            "value": 1.600000023841858
+        },
+        {
+            "key": "runStopToIdleBlend",
+            "value": 0.30000001192092898
+        },
+        {
+            "key": "runTimeScale",
+            "value": 0.7699999809265137
+        },
+        {
+            "key": "speedThreshold",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "stretchSettleTime",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "stunTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "turnSlideClipTimeScale",
+            "value": 1.2000000476837159
+        },
+        {
+            "key": "turnStopBlend",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "turnStopCooldown",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "turnStopMinRunTime",
+            "value": 0.5
+        },
+        {
+            "key": "turnStopPortion",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "wallSlideTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "weaponAttackTimeScale",
+            "value": 2.0
+        },
+        {
+            "key": "windupSquash",
+            "value": 1.0
+        }
+    ]
+}
