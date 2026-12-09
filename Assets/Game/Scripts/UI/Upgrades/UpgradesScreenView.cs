@@ -11,7 +11,9 @@ namespace junklite
     /// <see cref="PlayerUpgrades"/> into the screen's "upgrades" element and buys through it.
     /// The structure is built here as elements with USS classes; every colour, font and size lives in
     /// Inventory.uss ("Upgrades" section), as with the package's own Missions cards.
-    /// Hover or focus selects a node; click, Enter or the gamepad's submit buys it when it is available.
+    /// Hover or focus selects a node. Buying takes two presses: the first click, Enter or gamepad submit on an
+    /// available node (or BUY) arms it ("CONFIRM"), the second buys it. Selecting another node or leaving the tab
+    /// disarms it. Each step plays a UI sound (the fields below, or the AudioLibrary UI sounds when left empty).
     /// Lives on the inventory screen prefab next to <see cref="InventoryScreen"/>.
     /// </summary>
     [DisallowMultipleComponent]
@@ -19,8 +21,19 @@ namespace junklite
     {
         private const string NodeClass = "upgrade-node";
         private const string SelectedClass = "upgrade-node--selected";
+        private const string PendingClass = "upgrade-node--pending";
 
         [SerializeField] private InventoryScreen screen;
+
+        [Header("Sounds (empty = AudioLibrary UI sounds)")]
+        [Tooltip("A different node is selected (hover, focus, d-pad). Falls back to UI hover.")]
+        [SerializeField] private SoundEntry selectSound;
+        [Tooltip("First press on an available node: it is armed and waits for the confirm. Falls back to UI click.")]
+        [SerializeField] private SoundEntry armSound;
+        [Tooltip("Second press: the upgrade is bought. Falls back to UI confirm.")]
+        [SerializeField] private SoundEntry purchaseSound;
+        [Tooltip("A press on a node that can't be bought (locked, no points, owned). Falls back to UI cancel.")]
+        [SerializeField] private SoundEntry deniedSound;
 
         private static readonly string[] StateClasses =
         {
@@ -42,6 +55,7 @@ namespace junklite
         private UpgradeTreeConfig builtTree;
         private VisualElement builtRoot;
         private NodeView selected;
+        private NodeView pending; // armed by the first press, bought by the second
         private bool shown;
 
         private Label points;
@@ -50,6 +64,7 @@ namespace junklite
 
         public bool IsShown => shown;
         public UpgradeNode SelectedNode => selected?.Node;
+        public UpgradeNode PendingNode => pending?.Node;
 
         private void Awake()
         {
@@ -72,6 +87,7 @@ namespace junklite
         private void SetShown(bool value)
         {
             shown = value;
+            SetPending(null);
             PlayerUpgrades service = value ? PlayerUpgrades.Instance : null;
             if (service != upgrades)
             {
@@ -92,6 +108,7 @@ namespace junklite
         {
             nodes.Clear();
             selected = null;
+            pending = null;
             builtRoot = root;
             builtTree = tree;
             if (root == null) return;
@@ -136,8 +153,8 @@ namespace junklite
             buy.focusable = true;
             buyLabel = Text("upgrade-buy__label", "BUY");
             buy.Add(buyLabel);
-            buy.AddManipulator(new Clickable(() => TryBuy(selected)));
-            buy.RegisterCallback<NavigationSubmitEvent>(evt => { TryBuy(selected); evt.StopPropagation(); });
+            buy.AddManipulator(new Clickable(() => Press(selected)));
+            buy.RegisterCallback<NavigationSubmitEvent>(evt => { Press(selected); evt.StopPropagation(); });
         }
 
         private NodeView MakeNode(UpgradeNode node)
@@ -150,8 +167,8 @@ namespace junklite
 
             view.Root.RegisterCallback<PointerEnterEvent>(_ => Select(view));
             view.Root.RegisterCallback<FocusInEvent>(_ => Select(view));
-            view.Root.AddManipulator(new Clickable(() => { Select(view); TryBuy(view); }));
-            view.Root.RegisterCallback<NavigationSubmitEvent>(evt => { Select(view); TryBuy(view); evt.StopPropagation(); });
+            view.Root.AddManipulator(new Clickable(() => { Select(view); Press(view); }));
+            view.Root.RegisterCallback<NavigationSubmitEvent>(evt => { Select(view); Press(view); evt.StopPropagation(); });
             nodes.Add(view);
             return view;
         }
@@ -181,6 +198,9 @@ namespace junklite
                 };
             }
 
+            // A purchase (or any outside change) can make the armed node unbuyable.
+            if (pending != null && pending.State != UpgradeNodeState.Available) SetPending(null);
+
             if (selected == null && nodes.Count > 0)
                 selected = nodes.Find(n => n.State == UpgradeNodeState.Available) ?? nodes[0];
             ShowDetails();
@@ -190,6 +210,8 @@ namespace junklite
         {
             if (view == null || view == selected) return;
             selected = view;
+            SetPending(null);
+            Play(selectSound, UI?.hover);
             ShowDetails();
         }
 
@@ -210,10 +232,14 @@ namespace junklite
             detailStatus.text = UpgradeDetailsView.StatusText(node, selected.State, reason, available);
 
             bool canBuy = selected.State == UpgradeNodeState.Available;
+            bool armed = canBuy && pending == selected;
             buy.EnableInClassList("upgrade-buy--disabled", !canBuy);
+            buy.EnableInClassList("upgrade-buy--pending", armed);
+            string pointsText = $"{node.cost} POINT{(node.cost == 1 ? "" : "S")}";
             buyLabel.text = selected.State == UpgradeNodeState.Owned ? "OWNED"
                 : selected.State == UpgradeNodeState.Unavailable ? "UNAVAILABLE"
-                : $"BUY  ·  {node.cost} POINT{(node.cost == 1 ? "" : "S")}";
+                : armed ? $"CONFIRM  ·  {pointsText}"
+                : $"BUY  ·  {pointsText}";
         }
 
         // D-pad / stick / arrow keys: move to the nearest card in that direction; Down from the bottom
@@ -269,10 +295,47 @@ namespace junklite
             return best;
         }
 
-        private void TryBuy(NodeView view)
+        // One press on a node or BUY: arm an available node, buy an armed one, refuse anything else.
+        private void Press(NodeView view)
         {
-            if (view == null || upgrades == null || view.State != UpgradeNodeState.Available) return;
-            upgrades.TryPurchase(view.Node); // Changed redraws every node and the details.
+            if (view == null) return;
+            if (upgrades == null || view.State != UpgradeNodeState.Available)
+            {
+                Play(deniedSound, UI?.cancel);
+                return;
+            }
+
+            if (pending != view)
+            {
+                SetPending(view);
+                Play(armSound, UI?.click);
+                ShowDetails();
+                return;
+            }
+
+            SetPending(null);
+            if (upgrades.TryPurchase(view.Node)) Play(purchaseSound, UI?.confirm); // Changed redraws the page.
+            else
+            {
+                Play(deniedSound, UI?.cancel);
+                ShowDetails();
+            }
+        }
+
+        private void SetPending(NodeView view)
+        {
+            if (pending == view) return;
+            pending?.Root.RemoveFromClassList(PendingClass);
+            pending = view;
+            pending?.Root.AddToClassList(PendingClass);
+        }
+
+        private static UISounds UI => AudioManager.Instance != null ? AudioManager.Instance.UI : null;
+
+        private static void Play(SoundEntry preferred, SoundEntry fallback)
+        {
+            if (AudioManager.Instance == null) return;
+            AudioManager.Instance.PlayUI(preferred != null && preferred.IsValid ? preferred : fallback);
         }
 
         private UpgradeNodeState ResolveState(UpgradeNode node)

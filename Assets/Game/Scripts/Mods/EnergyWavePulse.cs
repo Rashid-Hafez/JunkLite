@@ -18,6 +18,8 @@ namespace junklite
         private GameObject owner;
         private float shakeIntensity;
         private float dragRatio;
+        private float stunChance;
+        private float stunDuration;
 
         private float elapsed;
         private bool initialized;
@@ -45,6 +47,7 @@ namespace junklite
             public bool WasKinematic;
             public UnityEngine.AI.NavMeshAgent NavAgent;
             public bool WasNavEnabled;
+            public bool StunOnRelease; // rolled once on capture, applied when the pulse drops the enemy
         }
 
         #endregion
@@ -62,7 +65,9 @@ namespace junklite
             GameObject pulseOwner,
             float hitShakeIntensity,
             float dragDurationRatio,
-            ModInstance modInstance = null)
+            ModInstance modInstance = null,
+            float captureStunChance = 0f,
+            float captureStunDuration = 0f)
         {
             EndModDuration();
             activeMod = modInstance;
@@ -77,6 +82,8 @@ namespace junklite
             owner = pulseOwner;
             shakeIntensity = hitShakeIntensity;
             dragRatio = Mathf.Clamp01(dragDurationRatio);
+            stunChance = Mathf.Clamp01(captureStunChance);
+            stunDuration = Mathf.Max(0f, captureStunDuration);
 
             elapsed = 0f;
             initialized = true;
@@ -105,7 +112,7 @@ namespace junklite
             // Lifetime expired
             if (elapsed >= lifetime)
             {
-                ReleaseAll();
+                ReleaseAll(applyStuns: true);
                 EndModDuration();
                 Destroy(gameObject);
                 return;
@@ -125,7 +132,7 @@ namespace junklite
             else if (!released)
             {
                 // Transition: release all dragged enemies once
-                ReleaseAll();
+                ReleaseAll(applyStuns: true);
             }
         }
 
@@ -185,7 +192,8 @@ namespace junklite
                 Rigidbody = enemyRigidbody,
                 WasKinematic = enemyRigidbody != null && enemyRigidbody.isKinematic,
                 NavAgent = navAgent,
-                WasNavEnabled = navAgent != null && navAgent.enabled
+                WasNavEnabled = navAgent != null && navAgent.enabled,
+                StunOnRelease = stunDuration > 0f && !enemy.ResistsModStun && Random.value < stunChance
             });
 
             // Disable enemy movement/AI so we can control their position
@@ -244,7 +252,9 @@ namespace junklite
 
         #region Release
 
-        private void ReleaseAll()
+        // applyStuns: only on the pulse's normal drop (Update). The OnDisable/OnDestroy safety nets just restore
+        // physics, since they also run on scene teardown.
+        private void ReleaseAll(bool applyStuns = false)
         {
             if (released) return;
             released = true;
@@ -255,6 +265,8 @@ namespace junklite
                 if (entry.Enemy == null) continue;
 
                 ReleaseEnemy(entry);
+                if (applyStuns && entry.StunOnRelease && entry.Enemy.IsAlive)
+                    entry.Enemy.ApplyStun(stunDuration);
             }
 
             draggedEnemies.Clear();

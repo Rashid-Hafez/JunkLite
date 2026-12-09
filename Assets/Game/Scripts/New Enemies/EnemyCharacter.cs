@@ -875,6 +875,12 @@ namespace junklite
             pendingAirHitstunSource = null;
         }
 
+        /// <summary>
+        /// Chance-based stuns from player mods (Energy Wave) skip this enemy. Bosses override it so a mod roll can't
+        /// lock them down; parry, knockdown and authored stuns are unaffected.
+        /// </summary>
+        public virtual bool ResistsModStun => false;
+
         public virtual void ApplyStun(float duration)
         {
             if (statusEffects != null)

@@ -18,6 +18,14 @@ namespace junklite
         public bool IsExecuting { get; private set; }
         public bool HasActiveEffect { get; private set; }
 
+        /// <summary>
+        /// Picked up and not yet looked at in the inventory: the screen shows a NEW badge until the player
+        /// highlights it. Runtime only, like the rest of the instance.
+        /// </summary>
+        public bool IsNew { get; private set; }
+        public void MarkNew() => IsNew = true;
+        public void MarkSeen() => IsNew = false;
+
         private float activeStartTime;
         private float activeEndTime;
         private float pendingCooldown;

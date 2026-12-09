@@ -43,6 +43,9 @@ namespace junklite
         [Tooltip("The Junklite inventory screen (Prefabs/UI/Inventory Screen), nested inactive in this HUD. " +
                  "When set, the Inventory input opens it instead of the legacy panel below.")]
         [SerializeField] private InventoryScreenBridge inventoryScreen;
+        [Tooltip("Playtest switch. Off (default): the inventory can't open while an enemy is engaged, so it can't be " +
+                 "used as a free pause or to swap mods mid-fight. On: it opens in combat too.")]
+        [SerializeField] private bool allowInventoryInCombat;
 
         [Header("Legacy Inventory Panel (still hosts the UPGRADES tab)")]
         [SerializeField] private GameObject inventoryPanel;
@@ -284,12 +287,15 @@ namespace junklite
         // -----------------------------------------------------------------------
 
         // The player's inventory button. It can always close the inventory; it opens it only when nothing else has the
-        // screen: no pause, cutscene, dialogue or finished level, and a living player (GameplayLocks).
+        // screen: no pause, cutscene, dialogue, finished level or fight, and a living player (GameplayLocks).
         private void HandleInventoryToggle()
         {
-            if (isInventoryOpen) CloseInventory();
-            else if (GameplayLocks.CanOpenInventory(player, out string reason)) OpenInventory();
-            else if (Debug.isDebugBuild) Debug.Log($"[PlayerUI] Inventory not opened: {reason}.", this);
+            if (isInventoryOpen) { CloseInventory(); return; }
+            if (GameplayLocks.CanOpenInventory(player, out string reason, allowInventoryInCombat)) { OpenInventory(); return; }
+
+            // A refused press in a fight gets the UI cancel sound, so it doesn't feel like a dropped input.
+            if (GameplayLocks.InCombat && AudioManager.Instance != null) AudioManager.Instance.PlayUI(AudioManager.Instance.UI?.cancel);
+            if (Debug.isDebugBuild) Debug.Log($"[PlayerUI] Inventory not opened: {reason}.", this);
         }
 
         private void HandleUICancel()

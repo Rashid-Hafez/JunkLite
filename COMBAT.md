@@ -132,7 +132,7 @@ Player defenses, in order (`PlayerCharacter.ReceiveDamage`):
 | Long abilities (owner, cancel, cleanup) | `Mods/ModExecutionRunner.cs` |
 | Base types | `Mods/ModData.cs`, `PassiveModData.cs` (always on, on-hit hooks), `ActiveModData.cs` (charges from hits, then activate) |
 | Passives | `FireModData.cs`, `ElectricModData.cs` (chain zap), `LifestealMod.cs` (heal from applied damage), `PogoModData.cs` |
-| Actives | `Active Mods/EnergyWaveMod.cs` (+ `EnergyWavePulse.cs`), `PhantomStrikeMod.cs` (aerial slam, charges reset when hurt), `DontBlinkMod.cs` (blink behind the enemy), `SocialDistanceMod.cs` (radial push) |
+| Actives | `Active Mods/EnergyWaveMod.cs` (+ `EnergyWavePulse.cs`; **Stun Chance** / **Stun Duration** leave a dragged enemy stunned when dropped, bosses resist), `PhantomStrikeMod.cs` (aerial slam, charges reset when hurt), `DontBlinkMod.cs` (blink behind the enemy), `SocialDistanceMod.cs` (radial push) |
 | Pickups | `Mods/WorldModPickup.cs` |
 
 ## State and locks

@@ -305,6 +305,7 @@ namespace junklite
                 modPickup.gameObject.SetActive(false);
 
                 var modInstance = new ModInstance(modPickup.modData);
+                modInstance.MarkNew(); // the inventory shows NEW on it until the player looks at it
 
                 var modManager = GetComponent<ModManager>();
                 if (modPickup.autoEquip && modManager != null && modManager.TryEquipMod(modInstance))

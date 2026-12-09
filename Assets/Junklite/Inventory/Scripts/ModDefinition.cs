@@ -43,7 +43,7 @@ namespace Junklite.Inventory
         [TextArea(3, 6)] [SerializeField] string description;
         [SerializeField] Texture2D icon;
 
-        [Tooltip("Shows the orange dot in storage until the player has looked at it.")]
+        [Tooltip("Shows the NEW badge (storage tile or socket) until the player has looked at it.")]
         [SerializeField] bool markAsNew;
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;
@@ -59,6 +59,9 @@ namespace Junklite.Inventory
         public string Description => description;
         public Texture2D Icon => icon;
         public bool MarkAsNew => markAsNew;
+
+        /// <summary>JunkLite: the game flags a freshly picked-up mod as new, and clears it once it has been seen.</summary>
+        public void SetNew(bool value) => markAsNew = value;
 
         public string TypeLabel => hybrid ? "Active / Passive" : type == ModType.Active ? "Active" : "Passive";
 

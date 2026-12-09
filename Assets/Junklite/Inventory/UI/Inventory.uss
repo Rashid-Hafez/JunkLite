@@ -564,20 +564,35 @@
   color: var(--text);
 }
 
-.tile__new {
+/* NEW badge: a freshly picked-up mod, until the player highlights it (InventoryScreen.NewBadge). */
+.new-badge {
   position: absolute;
-  right: 9px;
-  top: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
+  padding: 1px 5px;
   background-color: var(--ember);
   transition: opacity 300ms ease-out-cubic, scale 300ms ease-out-cubic;
 }
 
-.tile__new--seen {
+.new-badge__label {
+  -unity-font-definition: var(--font-mono-bold);
+  font-size: 9px;
+  letter-spacing: 8px;
+  color: var(--void);
+  -unity-text-align: middle-center;
+}
+
+.new-badge--seen {
   opacity: 0;
   scale: 0.4 0.4;
+}
+
+.tile__new {
+  right: 7px;
+  top: 7px;
+}
+
+.socket__new {
+  right: -6px;
+  top: -6px;
 }
 
 .tile__picked {
@@ -1143,6 +1158,13 @@
   background-color: rgba(232, 92, 25, 0.08);
 }
 
+/* Armed by the first press: the second press buys it (UpgradesScreenView). */
+.upgrade-node--pending,
+.upgrade-node--pending:focus {
+  border-color: var(--ember);
+  background-color: rgba(232, 92, 25, 0.18);
+}
+
 .upgrades__detail {
   position: absolute;
   left: 0;
@@ -1219,6 +1241,12 @@
 
 .upgrade-buy:hover,
 .upgrade-buy:focus {
+  background-color: var(--ember);
+}
+
+.upgrade-buy--pending,
+.upgrade-buy--pending:hover,
+.upgrade-buy--pending:focus {
   background-color: var(--ember);
 }
 
