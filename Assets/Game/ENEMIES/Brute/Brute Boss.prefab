@@ -4923,6 +4923,7 @@ GameObject:
   - component: {fileID: 7175537524496898637}
   - component: {fileID: 7469832150642187350}
   - component: {fileID: 1068086657905541087}
+  - component: {fileID: 4109228344254053712}
   m_Layer: 14
   m_Name: Brute Boss
   m_TagString: Untagged
@@ -5496,6 +5497,20 @@ MonoBehaviour:
   releaseFlashAmount: 0
   releaseFlashDuration: 0.15
   releaseShakeForce: 0.9
+--- !u!114 &4109228344254053712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538827558492864467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &1929056115794413176
 GameObject:
   m_ObjectHideFlags: 0

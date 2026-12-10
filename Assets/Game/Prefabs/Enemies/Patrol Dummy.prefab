@@ -14657,6 +14657,7 @@ GameObject:
   - component: {fileID: 8123627017812205425}
   - component: {fileID: 8645058499919781369}
   - component: {fileID: 4171838279045306018}
+  - component: {fileID: 1007334265890106127}
   m_Layer: 14
   m_Name: Patrol Dummy
   m_TagString: Untagged
@@ -14769,6 +14770,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   settledGroundCheckInterval: 3
+  ledgeGuard: 1
+  ledgeProbeDistance: 0.7
+  ledgeDropTolerance: 0.8
+  maxGapWidth: 9
+  gapLandingMaxRise: 1
+  gapLandingMaxDrop: 2
+  gapJumpSpeed: 9
+  gapJumpHeight: 1.2
+  gapObstacleLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  fallKillDepth: 12
+  fallKillWorldY: -40
 --- !u!114 &4285686855248028936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14842,6 +14856,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::junklite.PatrolEnemy
   baseStats: {fileID: 11400000, guid: 58a1d53d4072c4343b8ef49d184f1c47, type: 2}
   experienceReward: 25
+  upgradePointReward: 0
   attributes: {fileID: 0}
   config: {fileID: 11400000, guid: 47e792f378ad18c47bb03f3a3772c1da, type: 2}
   soundProfile: {fileID: 11400000, guid: 8ea661e92a2b9cc48aa6bfa6c75a470e, type: 2}
@@ -14873,7 +14888,11 @@ MonoBehaviour:
     spikeSkidKeep: 1.5
     maxJuggleHits: 3
     juggleLift: 8
+    juggleApexHeadroom: 0.5
+    juggleLiftBlendSeconds: 0.06
     juggleHorizontalScale: 0.15
+    airHitHangDuration: 0.5
+    airHitFallGravityScale: 1.5
     airTilt: 75
     downedTilt: 90
     tiltBlendSeconds: 0.12
@@ -14883,6 +14902,9 @@ MonoBehaviour:
   damageFlashUniversal: {fileID: 0}
   attackWarningVfx: {fileID: 0}
   attackNotifyDelay: 0
+  attackNotifyLead: 0.45
+  attackTellBurstPrefab: {fileID: 0}
+  attackTellBurstLifetime: 0.6
   animationPresenter: {fileID: 0}
   deathParticlePrefab: {fileID: 0}
   deathParticleLifetime: 2
@@ -14915,6 +14937,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7d6b172745844e7ab4cd0dd8e21b912, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.PassiveEnemyBrain
+  jumpGaps: 1
+  ledgeGiveUpDelay: 0.8
+  ledgeIgnoreTargetSeconds: 3
   ownsSerializedConfiguration: 1
   patrolWhenPassive: 1
   patrol:
@@ -15040,6 +15065,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::junklite.EnemyAudioHandler
   minDistance: 50
   maxDistance: 100
+--- !u!114 &1007334265890106127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5347796525615250984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &6290272091067456954
 GameObject:
   m_ObjectHideFlags: 0

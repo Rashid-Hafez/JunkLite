@@ -9927,6 +9927,7 @@ GameObject:
   - component: {fileID: 9217658296276985077}
   - component: {fileID: 2024698188559880451}
   - component: {fileID: 6510164155819559394}
+  - component: {fileID: 7057157586944557538}
   m_Layer: 0
   m_Name: Slash Eletric VFX
   m_TagString: Untagged
@@ -14814,6 +14815,20 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &7057157586944557538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9177886612219991525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1001 &2010108318116168611
 PrefabInstance:
   m_ObjectHideFlags: 0

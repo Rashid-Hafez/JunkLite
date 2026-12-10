@@ -4905,6 +4905,7 @@ GameObject:
   - component: {fileID: 8562586932355092368}
   - component: {fileID: 6818840809299204401}
   - component: {fileID: 5759328760870205788}
+  - component: {fileID: 7682011024096742998}
   m_Layer: 0
   m_Name: Pulse Barrier Mod Visual
   m_TagString: Untagged
@@ -9731,3 +9732,17 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &7682011024096742998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6361724532176904976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1

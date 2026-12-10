@@ -9706,6 +9706,7 @@ GameObject:
   - component: {fileID: 2207878794568613586}
   - component: {fileID: 8414384235176607492}
   - component: {fileID: 7839456098184360748}
+  - component: {fileID: 4151539961938392398}
   m_Layer: 15
   m_Name: Energy Wave
   m_TagString: Untagged
@@ -9742,6 +9743,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.WorldModPickup
   modData: {fileID: 11400000, guid: d2defecf0453bfe4590c2ad254626b68, type: 2}
+  autoEquip: 1
   defaultVisual: {fileID: 7475258161687482717}
 --- !u!65 &7839456098184360748
 BoxCollider:
@@ -9764,6 +9766,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.5757961, y: 0.8372319, z: 1.5287971}
   m_Center: {x: 0.012290001, y: 0.14046204, z: 0.14520454}
+--- !u!114 &4151539961938392398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3622012676722926012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &7012174258706845177
 GameObject:
   m_ObjectHideFlags: 0

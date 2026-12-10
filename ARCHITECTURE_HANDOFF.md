@@ -9,6 +9,50 @@
 >
 > After architecture changes, run `graphify update .` again so the next developer and agent get accurate answers. Details are in `GRAPHIFY_WORKFLOW.md`. The graph covers C# and `.md` files only and does not replace this document.
 
+### Videos re-encoded to VP8 for Linux / Steam Deck (2026-12-10)
+- Videos didn't play on the Steam Deck. Unity's Linux player can't decode H.264 or .mov, and Proton often fails on them too.
+- All three clips now re-encode to VP8 on import (default target settings, no per-platform override): `Movies/CMA loading with audio.mp4` and `Movies/Slyas Kruz Intro.mp4` (Simulation cinematic), and `COMPLETED! vfx.mov` (loading screen). VP8 plays on Windows, Mac and Linux. Imported sizes: 2.7 MB, 13 MB and 0.06 MB.
+- New clips must use VP8 too (Video Clip importer: Transcode on, Codec VP8), or they won't play on Linux.
+- First Linux build: Mono, x86_64, `PLAYTEST 5 Linux`. Compiling the Vulkan shaders the first time took about 60 minutes; later builds use the cache. Not yet tested on a Deck.
+
+### Pixelate World renderer feature: retro world, crisp characters (2026-12-08)
+- **Code:** `Scripts/Rendering/PixelateWorldFeature.cs` (URP Render Graph feature), `PixelateWorldVolume.cs` (Volume override **JunkLite > Pixelate World**, off by default) and `Shaders/PixelateWorld.shader`.
+- **What it does:**
+  - The world, fog and VFX are box-downsampled to `targetHeight` rows.
+  - They're posterized in HDR (luminance only, Bayer dither, highlights above the threshold untouched) and given a depth-edge pixel outline.
+  - Block size is a whole number of source pixels (`round(height / targetHeight)`).
+  - The result is point-upscaled at BeforeRenderingPostProcessing ±1.
+  - URP Bloom and grading run after it at full res, so light stays smooth over the chunky world.
+- **Pass order:**
+  - The CQF volumetric fog also runs at BeforeRenderingPostProcessing. With `pixelateVolumetricFog` on (event +1), fog is pixelated with the world. Off (-1) keeps it smooth.
+  - The Analog/Digital glitch features run at AfterTransparents, so they are pixelated too.
+- **Wired:** first feature in `High_PipelineAsset_ForwardRenderer` (the only renderer used by URP_Medium/High/Ultra), shader assigned and saved. List position no longer matters: it does not depend on `Depth Override`.
+- **Character mask:**
+  - Renderers on the feature's `characterLayers` (default `Enemies` + `Player`, all render queues) are re-drawn into a full-res R8 mask with `PixelateWorld.shader` pass 3 (`CharacterMask`) as `DrawingSettings.overrideShader`.
+  - The override keeps each renderer's own material properties: alpha = `_MainTex` × `_BaseMap` × vertex alpha, clipped at 0.5. Pixels behind world geometry in `_CameraDepthTexture` are discarded, so characters behind pillars stay pixelated.
+  - Works for opaque (Cassidy, Spine Sprite URP, queue 2450) and transparent (`URP_Unlit_DamageFlash`) characters, and for shaders with no depth pass (built-in `Spine/Skeleton` Hyena variants).
+  - Not used: an earlier depth-copy-before-`Depth Override` mask, which missed every opaque character.
+- **Keep-crisp opt-in (`PixelateKeepCrisp`, rendering layers):**
+  - Anything not on a character layer opts in through the rendering layers `PixelCrisp` (alpha coverage), `PixelCrispAdditive` (brightness coverage, for additive glows) and `PixelCrispSolid` (full coverage, opaque meshes), in Tags & Layers > Rendering Layers. Rendering layers only affect drawing, so physics/gameplay layers stay as they are.
+  - `Scripts/Rendering/PixelateKeepCrisp.cs` sets the bit on its renderers (children too) in Awake. `Auto` picks per material: additive (`_DstBlend` = One, or "Additive" in the shader name) → Additive, render queue < 2450 → Solid, else Alpha. Renderers parented later need `Apply()`.
+  - The crisp mask passes (shader passes 4–6) write soft coverage with `BlendOp Max`, so glows fade from crisp to pixelated.
+  - Renderers whose rendering layer mask is exactly "Everything" (an old particle default) would match every filter, so those passes reject that value. The component turns "Everything" into "Everything minus the other crisp bits".
+  - On the component (2026-12-09): `Drone`, `InteractableCyberBox`, `HealPickup`, `sword prefab (2)`, the three `Prefabs/Mods` pickups and `Scripts/Mods/Active Mods/Energy Wave`, plus every enemy prefab (Brute Boss, Grunt, Hyena ×4, Dummy, Flying/Patrol Dummy, Robot). The Spine bodies of Brute, Grunt and the Hyenas are on `Default`, not `Enemies`, so the character layers alone missed them.
+  - Also on the component: every combat/mod VFX prefab referenced by the player, mods, ScriptableObjects or SANDBOX (`Prefabs/Effects/*`, `Prefabs/Mods/Mod visuals/*`, `Scripts/Mods/Active Mods/*` VFX, and the `VFX ALL` pack prefabs they spawn: sparks, slashes, impacts, smoke, auras, portal, teleport). Sparks variants inherit it from their base.
+  - Mask texture gotcha: under `overrideShader`, a texture the material doesn't declare binds Unity's grey default (0.5), not the mask shader's "white". Spine/DamageFlash have only `_MainTex`, URP particles only `_BaseMap`, so coverage was halved and enemies came out half pixelated. `MissingAsWhite` in the shader treats that exact grey as white.
+  - Not covered: the CQF volumetric fog is a fullscreen pass, not a renderer. Turn the feature's `pixelateVolumetricFog` off to keep it smooth. Do **not** tag full-screen fog cards: the mask is per pixel, so a screen-wide card switches pixelation off everywhere. Put them on the `PixelSmooth` layer instead (below).
+  - Particles on character layers (e.g. Cassidy's "Smoke puff") are masked only where their alpha is above 0.5.
+- **`PixelateWorldFeature` gotcha:** `ShaderTagId` can't be built in a ScriptableObject static or field initializer (Unity throws "TagToID is not allowed", the type initializer fails and the feature deserializes inactive). The tag list is filled in `Create()`.
+- The feature skips overlay cameras and cameras with post-processing off.
+- **`PixelSmooth` layer (22, the feature's `smoothOverlayLayers`, 2026-12-09):** transparent renderers on it are drawn full res and depth-tested right after the pixelated composite (`LayerDrawPass`, same event as the pixelate pass, enqueued after it), so they stay smooth over the pixel world. The renderer's Opaque/Transparent Layer Masks only cover layers 0–16, so the main passes already skip it. When pixelation is off (other levels, cameras without post), the same pass draws PixelVFX + PixelSmooth at AfterRenderingTransparents, so they never vanish; that fallback runs on every Game/Scene camera, not just post-enabled base cameras. On it now: `FogMainFG` and `FogMainBG` in `Scenes/Level 1/Cameras .prefab`. Being drawn after all other transparents, they sort over VFX in front of them.
+- **Optional `PixelVFX` layers** (the feature's `pixelVfxLayers`):
+  - Combat VFX on those layers are drawn low-res on top of characters.
+  - Remove the layers from the renderer's Transparent Layer Mask.
+  - When pixelation is off, the feature draws them normally, so they never vanish.
+  - Soft particles and screen-UV depth fades sample wrong in that low-res target. Keep those effects off PixelVFX.
+- **Medium quality:** at 0.85 render scale, the upscaler (filter 3) softens the pixel grid. If pixelation is on, consider point upscaling or render scale 1. That is a pipeline-asset change, so ask first.
+- **Status (2026-12-08, crisp opt-in 2026-12-09):** verified in SANDBOX Play mode (drone, interactables, crystals, CyberBoxes and enemies in the mask view): the shader compiles (4 passes, no errors), the mask covers Cassidy and the dummies with no halo, the world/fog are pixelated, and bloom stays smooth. Profile `Assets/Game/Settings/PixelateWorld_Default.asset` on a scene-local `Pixelate World Volume` in SANDBOX. Not yet done: GPU cost measured, the PixelVFX layer, other levels. PixelSmooth verified in SANDBOX with pixelation on (fog smooth over pixel world) and off (fog still drawn).
+
 ### Brute: new Spine clips (Charge, ChargeAttack, Hurt, Walk) + death sparks (2026-11-23)
 - `BruteAnimationPresenter`: ChargeState plays `Charge` once and holds its last frame; DashState blends into `ChargeAttack` (`chargeAttackMix`, 0.15 s), which holds its last frame. ParriedState and StunnedState (incl. the parried-dash slide; not the knockdown) play `Hurt` and hold. DeadState plays `Hurt` and holds until `EnemyCharacter.deathLinger` tears the body down. Idle/Chase poll `EnemyMovement.IsMoving` each frame: `Walk` while moving, `1_Idle` otherwise. `chargeHold` (Land_SmashGround) is gone; the Grab+Attack dash chain too.
 - `BruteEnemy.deathSparks` (ParticleSystem[]) plays from `HandleDeath`. The prefab's `Death Sparks` child (copied from the slide's Scrape Sparks: `Point.mat`, URP Particles/Unlit with HDR base colour ~6.3, so it blooms) loops at chest height with bursts until the body deactivates.

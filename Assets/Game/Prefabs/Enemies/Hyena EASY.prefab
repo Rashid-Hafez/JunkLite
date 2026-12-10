@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 5511428486720858210}
   - component: {fileID: -8649487350880432651}
   - component: {fileID: 4357134331705900391}
+  - component: {fileID: 175552110839987370}
   m_Layer: 14
   m_Name: Hyena EASY
   m_TagString: Enemy
@@ -584,6 +585,20 @@ MonoBehaviour:
   minOverlap: 0.02
   bodyCollider: {fileID: 0}
   groundedOnly: 1
+--- !u!114 &175552110839987370
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 84268223678430046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &2180057967268017690
 GameObject:
   m_ObjectHideFlags: 0

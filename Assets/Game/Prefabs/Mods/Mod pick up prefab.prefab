@@ -19510,6 +19510,7 @@ GameObject:
   - component: {fileID: 6021792282018443440}
   - component: {fileID: 1312789794559120729}
   - component: {fileID: 2388019662248432161}
+  - component: {fileID: 1605433597176138043}
   m_Layer: 15
   m_Name: Mod pick up prefab
   m_TagString: Untagged
@@ -19546,6 +19547,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.WorldModPickup
   modData: {fileID: 11400000, guid: ffaf7a00873602a44b29335a1bfa7d6a, type: 2}
+  autoEquip: 1
   defaultVisual: {fileID: 1810501840101692228}
 --- !u!65 &1312789794559120729
 BoxCollider:
@@ -19587,3 +19589,17 @@ MonoBehaviour:
   groundLayerMask:
     serializedVersion: 2
     m_Bits: 6145
+--- !u!114 &1605433597176138043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8161909773096738608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1

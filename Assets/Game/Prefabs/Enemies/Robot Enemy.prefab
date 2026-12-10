@@ -319,6 +319,7 @@ GameObject:
   - component: {fileID: 1686940009611622928}
   - component: {fileID: 4806155172854809134}
   - component: {fileID: -3843105710290921483}
+  - component: {fileID: 6113485750236755801}
   m_Layer: 14
   m_Name: Robot Enemy
   m_TagString: Enemy
@@ -421,6 +422,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   settledGroundCheckInterval: 3
+  ledgeGuard: 1
+  ledgeProbeDistance: 0.7
+  ledgeDropTolerance: 0.8
+  maxGapWidth: 9
+  gapLandingMaxRise: 1
+  gapLandingMaxDrop: 2
+  gapJumpSpeed: 9
+  gapJumpHeight: 1.2
+  gapObstacleLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  fallKillDepth: 12
+  fallKillWorldY: -40
 --- !u!114 &6375267258549122715
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -473,6 +487,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::junklite.RobotEnemy
   baseStats: {fileID: 11400000, guid: 9c72d1ca99bf4a341b6578b22cb2b01c, type: 2}
   experienceReward: 25
+  upgradePointReward: 0
   attributes: {fileID: 0}
   config: {fileID: 11400000, guid: a06c1f2f196407e4683d5cd382702c22, type: 2}
   soundProfile: {fileID: 11400000, guid: 8ea661e92a2b9cc48aa6bfa6c75a470e, type: 2}
@@ -504,7 +519,11 @@ MonoBehaviour:
     spikeSkidKeep: 1.5
     maxJuggleHits: 3
     juggleLift: 8
+    juggleApexHeadroom: 0.5
+    juggleLiftBlendSeconds: 0.06
     juggleHorizontalScale: 0.15
+    airHitHangDuration: 0.5
+    airHitFallGravityScale: 1.5
     airTilt: 75
     downedTilt: 90
     tiltBlendSeconds: 0.12
@@ -514,6 +533,9 @@ MonoBehaviour:
   damageFlashUniversal: {fileID: 0}
   attackWarningVfx: {fileID: 0}
   attackNotifyDelay: 0
+  attackNotifyLead: 0.45
+  attackTellBurstPrefab: {fileID: 0}
+  attackTellBurstLifetime: 0.6
   animationPresenter: {fileID: 0}
   deathParticlePrefab: {fileID: 358637981425055526, guid: 8eb503696b886e04faff8fc0f480d473, type: 3}
   deathParticleLifetime: 2
@@ -571,6 +593,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c05f4d6c4c9f4e6aaa32666f36b8d3b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.RobotBrain
+  jumpGaps: 1
+  ledgeGiveUpDelay: 0.8
+  ledgeIgnoreTargetSeconds: 3
   ownsSerializedConfiguration: 1
   patrol:
     patrolDistance: 5
@@ -767,6 +792,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::junklite.EnemyAudioHandler
   minDistance: 50
   maxDistance: 100
+--- !u!114 &6113485750236755801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8676920073786956694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1001 &4646787135883769172
 PrefabInstance:
   m_ObjectHideFlags: 0

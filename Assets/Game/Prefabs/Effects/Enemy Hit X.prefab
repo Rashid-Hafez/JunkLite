@@ -14747,6 +14747,7 @@ GameObject:
   - component: {fileID: 5731132904024828791}
   - component: {fileID: 6481837841580681912}
   - component: {fileID: 3499277507001062255}
+  - component: {fileID: 5826422406539342319}
   m_Layer: 0
   m_Name: Enemy Hit X
   m_TagString: Untagged
@@ -19644,6 +19645,20 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &5826422406539342319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7050980707501164485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &7557634562103737152
 GameObject:
   m_ObjectHideFlags: 0

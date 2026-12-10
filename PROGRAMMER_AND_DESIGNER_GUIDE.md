@@ -106,6 +106,19 @@ Full checklist for making and placing enemies: `ENEMIES.md`. Place them roughly 
 - **Doors** between rooms use `Prefabs/Environment/Doors/Door4_Sliding`. It opens when the player is close, and its blocker collider switches off once it's open. Lane doors use Y rotation 270 and scale 2.87.
 - **Spawn point** rotation must match the first lane.
 - **Walk the whole lane in Play mode** before saving a level.
+- **Retro pixel look (Pixelate World).**
+  - Add a Global Volume to the level with its own profile, and enable the **JunkLite > Pixelate World** override.
+  - Tune these settings:
+    - `targetHeight`: grid size. Match the block size to the characters' on-screen pixels.
+    - `sharpness`: lower means smoother light and less shimmer.
+    - `colorSteps` and `ditherStrength`.
+    - `outlineStrength`.
+    - `debugView`: set it to `CharacterMask` to check that characters are excluded.
+  - Characters on the `Player`/`Enemies` layers stay crisp automatically.
+  - **To keep anything else crisp** (fog cards, VFX, pickups, props), add **Pixelate Keep Crisp** to its root. `Coverage: Auto` is right for most things; use `Additive` for glows that look boxy and `Solid` for opaque meshes. It doesn't change the object's layer, so physics is unaffected. The drone, interactables, all enemy prefabs and the combat/mod VFX prefabs already have it. Don't put it on full-screen fog cards: it would switch pixelation off across the whole screen. Put those on the **PixelSmooth** layer instead (like `FogMainFG/BG` on the camera rig): they're drawn smooth on top of the pixelated world, and normally when the effect is off.
+  - Check it with `debugView = CharacterMask`: crisp things show pink (faint pink means partly crisp).
+  - Do not put this override in the user-tuned Rooftop v3 or Service Floor profiles. Use a separate Volume.
+  - Volumetric fog and the screen glitch are pixelated too. Volumetric fog can't take the component (it isn't an object). To keep it smooth, untick the feature's `pixelateVolumetricFog`.
 
 ---
 

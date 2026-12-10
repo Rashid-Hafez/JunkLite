@@ -10077,7 +10077,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8663201203844849768}
   - component: {fileID: 7665042458403000272}
-  m_Layer: 0
+  m_Layer: 22
   m_Name: FogMainBG
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10203,7 +10203,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7396841191676322507}
   - component: {fileID: 389781169222450650}
-  m_Layer: 0
+  m_Layer: 22
   m_Name: FogMainFG
   m_TagString: Untagged
   m_Icon: {fileID: 0}

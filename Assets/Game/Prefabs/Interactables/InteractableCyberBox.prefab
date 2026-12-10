@@ -312,6 +312,7 @@ GameObject:
   - component: {fileID: 1626849340889499352}
   - component: {fileID: 4330729037516070233}
   - component: {fileID: 4635175519021913991}
+  - component: {fileID: 180679151348578270}
   m_Layer: 0
   m_Name: InteractableCyberBox
   m_TagString: Untagged
@@ -390,6 +391,20 @@ MonoBehaviour:
     pitchMin: 1
     pitchMax: 1
     effects: []
+--- !u!114 &180679151348578270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7836069336178931385}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &8696689448058238243
 GameObject:
   m_ObjectHideFlags: 0
