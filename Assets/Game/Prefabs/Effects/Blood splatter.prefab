@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1596370863559465566}
   - component: {fileID: 6333441406197421934}
   - component: {fileID: 808863115538038692}
+  - component: {fileID: 452342784431208108}
   m_Layer: 5
   m_Name: Blood splatter
   m_TagString: Untagged
@@ -4912,3 +4913,17 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 2048
   spawnOffset: {x: 0, y: -0.3, z: 2}
+--- !u!114 &452342784431208108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9011770033359894996}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1

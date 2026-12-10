@@ -19561,6 +19561,7 @@ GameObject:
   - component: {fileID: 7478128889626934994}
   - component: {fileID: 6870644551110748790}
   - component: {fileID: 8954399914686246963}
+  - component: {fileID: 399805567174679901}
   m_Layer: 0
   m_Name: Magic circle
   m_TagString: Untagged
@@ -24461,6 +24462,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05f8ddac0fe75764e87ceece1e005d37, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.EnergyWavePulse
+--- !u!114 &399805567174679901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5517871911432690298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &6845373050134132817
 GameObject:
   m_ObjectHideFlags: 0
