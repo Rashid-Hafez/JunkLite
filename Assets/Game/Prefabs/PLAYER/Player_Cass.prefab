@@ -415,7 +415,7 @@ MeshRenderer:
   m_RenderingLayerMask: 3
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a675b97e1fc794fa7b807f5b688935e0, type: 2}
+  - {fileID: 2100000, guid: db071220fa7da473abd0d75265c3889a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6442,6 +6442,9 @@ MonoBehaviour:
   damageHitVFXPrefab: {fileID: 5435998012328932994, guid: d8703a33a4eb0b84a875202fde23e8f7, type: 3}
   damageHitVFXLifetime: 1
   cameraShakeOnHit: 5
+  hurtRumbleLow: 0.7
+  hurtRumbleHigh: 0.4
+  hurtRumbleDuration: 0.2
   damageImpulseSource: {fileID: 6805497694060457123}
   attributes: {fileID: 0}
 --- !u!114 &5058750099860732212
@@ -6496,12 +6499,15 @@ MonoBehaviour:
   enemyHitHitstopDuration: 0.16
   launchHitstopDuration: 0.18
   enemyHitShakeForce: 1
+  enemyHitRumbleLow: 0.2
+  enemyHitRumbleHigh: 0.35
+  enemyHitRumbleDuration: 0.1
   upAttackCooldown: 1
   upLaunchHitstop: 0.05
-  attackCooldown: 0.1
-  comboWindow: 0.6
-  bufferDuration: 0.2
-  delayBeforeAttack: 0.08
+  attackCooldown: 0
+  comboWindow: 0.2
+  bufferDuration: 0.1
+  delayBeforeAttack: 0
   animationLeadTime: 0.05
   attackOpenWindow: 0.28
   downAttackFloatNormalized: 0.5
@@ -6889,6 +6895,12 @@ MonoBehaviour:
   downAttackTimeScale: 2
   attackHoldDuration: 0.12
   attackReleaseSpeed: 1.6
+  windupSquash: 1
+  holdSquashScale: {x: 1.08, y: 0.92}
+  releaseStretchScale: {x: 0.93, y: 1.08}
+  holdSquashTime: 0.06
+  releaseStretchTime: 0.05
+  stretchSettleTime: 0.12
   forceOverrideGroundedHoldDuration: 0.4
   modCombatEntryAnim: Attack_WolverinePose
   modEntryVFXPrefab: {fileID: 2057006026388923700}
@@ -6944,6 +6956,9 @@ MonoBehaviour:
   parryImpactBurstPrefab: {fileID: 7219941767042139074, guid: 50662c84211634883aa5e213ff1f05bd, type: 3}
   parryImpactBurstLifetime: 0.8
   parryShakeForce: 1.6
+  parryRumbleLow: 0.4
+  parryRumbleHigh: 0.8
+  parryRumbleDuration: 0.15
   slowMoScale: 0.4
   slowMoHoldRealtime: 0.35
   slowMoStartDelayRealtime: 0.02

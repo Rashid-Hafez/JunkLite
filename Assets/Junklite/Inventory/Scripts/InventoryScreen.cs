@@ -65,6 +65,7 @@ namespace Junklite.Inventory
             public VisualElement Ring;
             public Label Name;
             public Label Meta;
+            public VisualElement NewBadge;
         }
 
         class TileView
@@ -132,6 +133,8 @@ namespace Junklite.Inventory
 
         /// <summary>JunkLite: raised every time a tab is shown, so game code can draw the Upgrades page.</summary>
         public event System.Action<InventoryTab> TabShown;
+        /// <summary>JunkLite: a mod flagged new was highlighted for the first time (its NEW badge fades out).</summary>
+        public event System.Action<ModDefinition> ModSeen;
 
         /// <summary>JunkLite: empty container for the Upgrades tab (null if the UXML has none).</summary>
         public VisualElement UpgradesRoot => _upgrades;
@@ -487,6 +490,7 @@ namespace Junklite.Inventory
                 view.Meta.AddToClassList("socket__meta");
                 label.Add(view.Name);
                 label.Add(view.Meta);
+                view.NewBadge = NewBadge(view.Root, "socket__new");
 
                 view.Root.RegisterCallback<PointerEnterEvent>(_ => SetCurrent(null, slot));
                 view.Root.RegisterCallback<FocusInEvent>(_ => SetCurrent(null, slot));
@@ -523,6 +527,7 @@ namespace Junklite.Inventory
                         view.Root.style.borderBottomColor = view.Root.style.borderLeftColor = new StyleColor(Broken);
 
                 view.Name.text = mod != null ? mod.DisplayName.ToUpperInvariant() : locked ? "LOCKED" : "EMPTY";
+                ShowNewBadge(view.NewBadge, mod);
                 view.Meta.text = locked ? "UPGRADE TO UNLOCK" : broken ? "BROKEN" : passive ? "PASSIVE" : mod != null && mod.HasCooldown ? $"{FormatSeconds(mod.Cooldown).ToUpperInvariant()} COOLDOWN" : "ACTIVE";
             }
         }
@@ -558,9 +563,7 @@ namespace Junklite.Inventory
                 tile.Root.EnableInClassList("tile--broken", broken);
                 if (broken) tile.Bar.style.backgroundColor = Broken;
                 tile.Cooldown.text = broken ? "BROKEN" : tile.Mod.HasCooldown ? FormatSeconds(tile.Mod.Cooldown) : "PSV";
-                bool isNew = tile.Mod.MarkAsNew && !_seen.Contains(tile.Mod);
-                tile.NewDot.style.display = tile.Mod.MarkAsNew ? DisplayStyle.Flex : DisplayStyle.None;
-                tile.NewDot.EnableInClassList("tile__new--seen", !isNew);
+                ShowNewBadge(tile.NewDot, tile.Mod);
             }
 
             _storageCount.text = $"{inventory.StoredCount} / {inventory.Capacity}";
@@ -579,7 +582,7 @@ namespace Junklite.Inventory
             tile.Cooldown = new Label { pickingMode = PickingMode.Ignore };
             tile.Cooldown.AddToClassList("tile__cooldown");
             tile.Root.Add(tile.Cooldown);
-            tile.NewDot = Child(tile.Root, "tile__new");
+            tile.NewDot = NewBadge(tile.Root, "tile__new");
             Child(tile.Root, "tile__picked");
             Child(tile.Root, "tile__dash");
 
@@ -669,9 +672,14 @@ namespace Junklite.Inventory
             MarkCurrent();
             RenderDetail(true);
 
-            if (mod != null && mod.MarkAsNew && _seen.Add(mod))
+            // A socket highlight passes no mod; the NEW badge goes by what is shown.
+            var shown = HighlightedMod;
+            if (shown != null && shown.MarkAsNew && _seen.Add(shown))
             {
-                TileFor(mod)?.Q(className: "tile__new").AddToClassList("tile__new--seen");
+                TileFor(shown)?.Q(className: "tile__new")?.AddToClassList("new-badge--seen");
+                foreach (var view in _sockets)
+                    if (inventory.GetEquipped(view.Slot) == shown) view.NewBadge?.AddToClassList("new-badge--seen");
+                ModSeen?.Invoke(shown);
             }
         }
 
@@ -707,6 +715,25 @@ namespace Junklite.Inventory
         {
             if (_currentSlot.HasValue) return _sockets.Count > 0 ? _sockets[(int)_currentSlot.Value].Root : null;
             return TileFor(_currentMod);
+        }
+
+        // The small NEW box on a tile or socket; its look is in Inventory.uss (.new-badge).
+        static VisualElement NewBadge(VisualElement parent, string className)
+        {
+            var badge = Child(parent, className);
+            badge.AddToClassList("new-badge");
+            var label = new Label("NEW") { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("new-badge__label");
+            badge.Add(label);
+            return badge;
+        }
+
+        void ShowNewBadge(VisualElement badge, ModDefinition mod)
+        {
+            if (badge == null) return;
+            bool flagged = mod != null && mod.MarkAsNew;
+            badge.style.display = flagged ? DisplayStyle.Flex : DisplayStyle.None;
+            badge.EnableInClassList("new-badge--seen", flagged && _seen.Contains(mod));
         }
 
         VisualElement TileFor(ModDefinition mod)

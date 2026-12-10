@@ -158,6 +158,7 @@ namespace junklite
             playerActions.Add(new ToolAction("CLEAR INVENTORY", ClearInventory));
             playerActions.Add(new ToolAction("DEFEAT PLAYER", DefeatPlayer));
             playerActions.Add(new ToolAction("RESET / RESPAWN", RespawnPlayer));
+            playerActions.Add(new ToolAction("ANIMATION TUNER (F8)", AnimationTunerPanel.ToggleFromConsole));
         }
 
         private void BuildRunActions()

@@ -34,6 +34,14 @@ namespace junklite
         [Range(0f, 1f)]
         public float dragDurationRatio = 0.7f;
 
+        [Header("Stun")]
+        [Tooltip("Chance (0-1) that a captured enemy is left stunned when the pulse drops it. Rolled once per enemy " +
+                 "on capture. Bosses resist it (EnemyCharacter.ResistsModStun).")]
+        [Range(0f, 1f)]
+        public float stunChance = 0.3f;
+        [Tooltip("How long a stunned enemy stays stunned after it is dropped (seconds).")]
+        public float stunDuration = 1.5f;
+
         [Header("Spawn")]
         [Tooltip("Height offset from player position")]
         public float spawnHeightOffset = 0.5f;
@@ -137,7 +145,9 @@ namespace junklite
                     player.gameObject,
                     hitShakeIntensity,
                     dragDurationRatio,
-                    instance
+                    instance,
+                    stunChance,
+                    stunDuration
                 );
             }
             else

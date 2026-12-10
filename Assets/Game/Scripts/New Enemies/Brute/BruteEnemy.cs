@@ -162,6 +162,9 @@ namespace junklite
                 knockedDown = false;
         }
 
+        /// <summary>The boss is stunned only by parries and his knockdown meter, never by a mod's stun roll.</summary>
+        public override bool ResistsModStun => true;
+
         public override void OnParryStunned(float duration)
         {
             heavyParried = StateMachine != null && StateMachine.CurrentState is DashState;

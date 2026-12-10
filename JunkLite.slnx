@@ -8,13 +8,15 @@
   <Project Path="spine-unity-editor.csproj" />
   <Project Path="spine-csharp.csproj" />
   <Project Path="spine-unity-examples.csproj" />
+  <Project Path="Junklite.HUD.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="spine-unity.csproj" />
   <Project Path="Junklite.Inventory.csproj" />
   <Project Path="spine-unity-examples-editor.csproj" />
+  <Project Path="Junklite.TitleScreen.csproj" />
   <Project Path="Coffee.UIParticle.Editor.csproj" />
+  <Project Path="Junklite.HUD.Tests.csproj" />
   <Project Path="Gentleland.SteampunkUI.DemoAndExample.csproj" />
   <Project Path="Junklite.Shared.csproj" />
-  <Project Path="Junklite.TitleScreen.csproj" />
   <Project Path="Junklite.Pause.csproj" />
 </Solution>

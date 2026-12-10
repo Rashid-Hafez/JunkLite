@@ -77,6 +77,7 @@ namespace junklite
             // Fill the model before the screen enables, so its first draw is already correct.
             Pull();
             mods.Changed += HandleScreenChanged;
+            if (screen != null) screen.ModSeen += HandleModSeen;
             storage.OnInventoryChanged += HandleGameChanged;
             modManager.OnModSlotsChanged += HandleGameChanged;
 
@@ -124,6 +125,7 @@ namespace junklite
         private void Unsubscribe()
         {
             if (mods != null) mods.Changed -= HandleScreenChanged;
+            if (screen != null) screen.ModSeen -= HandleModSeen;
             if (storage != null) storage.OnInventoryChanged -= HandleGameChanged;
             if (modManager != null) modManager.OnModSlotsChanged -= HandleGameChanged;
 
@@ -188,6 +190,14 @@ namespace junklite
 
         // -----------------------------------------------------------------------
         // Screen -> game
+
+        // The player highlighted a mod flagged new: it stays seen for the rest of its life.
+        private void HandleModSeen(ModDefinition definition)
+        {
+            if (definition == null || !instances.TryGetValue(definition, out var instance)) return;
+            instance.MarkSeen();
+            definition.SetNew(false);
+        }
 
         private void HandleScreenChanged()
         {
@@ -282,6 +292,7 @@ namespace junklite
             if (definitions.TryGetValue(instance, out var existing))
             {
                 ShowDurability(existing, instance);
+                existing.SetNew(instance.IsNew);
                 return existing;
             }
 
@@ -300,6 +311,7 @@ namespace junklite
                 icon: IconFor(data));
             definition.hideFlags = HideFlags.DontSave;
             ShowDurability(definition, instance);
+            definition.SetNew(instance.IsNew);
 
             definitions[instance] = definition;
             instances[definition] = instance;

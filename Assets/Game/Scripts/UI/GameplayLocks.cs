@@ -21,11 +21,16 @@ namespace junklite
         public static bool LevelFinished =>
             LevelStatsTracker.Instance != null && LevelStatsTracker.Instance.State == LevelState.Completed;
 
+        /// <summary>The player is fighting: at least one enemy is engaged with them (PlayerCombatTracker).</summary>
+        public static bool InCombat => PlayerCombatTracker.Instance != null && PlayerCombatTracker.Instance.IsPlayerInCombat;
+
         /// <summary>
         /// The player may open the inventory: the game isn't paused or over, the player isn't dead, and there's no
-        /// cutscene, dialogue or finished level. <paramref name="reason"/> says what's in the way.
+        /// cutscene, dialogue, finished level or (unless <paramref name="allowInCombat"/>) fight going on. Opening the
+        /// inventory pauses time and allows loadout changes, so in a fight it would be a free pause.
+        /// <paramref name="reason"/> says what's in the way.
         /// </summary>
-        public static bool CanOpenInventory(PlayerCharacter player, out string reason)
+        public static bool CanOpenInventory(PlayerCharacter player, out string reason, bool allowInCombat = false)
         {
             GameManager game = GameManager.Instance;
             if (game != null && game.CurrentState == GameManager.GameState.Paused) { reason = "the game is paused"; return false; }
@@ -36,6 +41,7 @@ namespace junklite
             if (timeline != null) { reason = $"the cutscene '{timeline.name}' is playing"; return false; }
             if (InDialogue) { reason = "a dialogue is running"; return false; }
             if (LevelFinished) { reason = "the level is finished"; return false; }
+            if (!allowInCombat && InCombat) { reason = "the player is in combat"; return false; }
             reason = null;
             return true;
         }

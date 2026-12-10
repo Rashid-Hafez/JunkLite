@@ -110,24 +110,24 @@ namespace junklite
         [SerializeField, Range(0.1f, 3f)] private float deathTimeScale = 1f;
 
         [Header("Locomotion Settings")]
-        [SerializeField] private float speedThreshold = 0.1f;
+        [SerializeField, Tooltip("Move speed above which she counts as moving: Run plays above it, Idle below it.")] private float speedThreshold = 0.1f;
         [SerializeField, Range(0f, 1f), Tooltip("Front/back rig stays while sideways speed is under this fraction of depth speed. Analog sticks are never perfectly straight.")]
         private float depthRigMaxLateralRatio = 0.5f;
         [SerializeField, Tooltip("Seconds speed must stay under the threshold before Run switches to Idle. Hides brief stops (door blockers, bumps).")]
         private float idleDelay = 0.1f;
         [SerializeField, Tooltip("Mix seconds between movement clips (idle, run, jump, wall, land). 0 = instant switch, no blending.")] private float locomotionBlend = 0f;
-        [SerializeField] private float minRunTimeScale = 0.8f;
-        [SerializeField] private float maxRunTimeScale = 1.3f;
-        [SerializeField] private float doubleJumpBlend = 0f;
+        [SerializeField, Tooltip("Slowest the run clip plays when she moves slower than full speed (multiplied by Run Time Scale).")] private float minRunTimeScale = 0.8f;
+        [SerializeField, Tooltip("Fastest the run clip plays when she moves faster than full speed (multiplied by Run Time Scale).")] private float maxRunTimeScale = 1.3f;
+        [SerializeField, Tooltip("Mix seconds into the Double Jump clip. 0 = instant switch.")] private float doubleJumpBlend = 0f;
 
         [Header("Attack Animation Settings")]
-        [SerializeField] private bool attackOverwrite = false;
-        [SerializeField] private float attackMix = 0.1f;
+        [SerializeField, Tooltip("On: attacks replace the movement clip. Off: attacks play on top of it (overlay track).")] private bool attackOverwrite = false;
+        [SerializeField, Tooltip("Blend seconds into an attack from idle or run.")] private float attackMix = 0.1f;
         [Tooltip("Blend seconds from one attack into the next (a chained combo). Starting from idle/run uses Attack Mix.")]
         [SerializeField, Min(0f)] private float attackToAttackBlend = 0.067f;
         [Tooltip("Seconds to blend from a finished attack back to idle/run.")]
         [SerializeField] private float attackMixOut = 0.25f;
-        [SerializeField] private float attackMixOutDelay = 0.05f;
+        [SerializeField, Min(0f), Tooltip("Seconds the attack's last frame holds after the clip ends, before blending back to idle/run. A new attack, hurt, dash or death cuts the hold short.")] private float attackMixOutDelay = 0.05f;
         [Tooltip("Attack clip speed while the arm still carries the default weapon (fists).")]
         [SerializeField, Range(0.1f, 3f)] private float fistAttackTimeScale = 1f;
         [Tooltip("Attack clip speed once an arm weapon (blades) has been acquired.")]
@@ -145,9 +145,9 @@ namespace junklite
         [SerializeField] private Vector2 holdSquashScale = new Vector2(1.08f, 0.92f);
         [Tooltip("Rig scale the release snaps to before settling back to normal.")]
         [SerializeField] private Vector2 releaseStretchScale = new Vector2(0.93f, 1.08f);
-        [SerializeField, Min(0f)] private float holdSquashTime = 0.06f;
-        [SerializeField, Min(0f)] private float releaseStretchTime = 0.05f;
-        [SerializeField, Min(0f)] private float stretchSettleTime = 0.12f;
+        [SerializeField, Min(0f), Tooltip("Seconds to squash into the Hold Squash Scale.")] private float holdSquashTime = 0.06f;
+        [SerializeField, Min(0f), Tooltip("Seconds to snap into the Release Stretch Scale.")] private float releaseStretchTime = 0.05f;
+        [SerializeField, Min(0f), Tooltip("Seconds to settle from the stretch back to normal size.")] private float stretchSettleTime = 0.12f;
 
         [Header("Force Override (e.g. GroundPound)")]
         [Tooltip("When grounded, wait this long after the override animation ends before returning to idle/run")]
@@ -186,6 +186,9 @@ namespace junklite
         private bool attackActive = false;
         // Lunge/recoil velocity after a swing is not running: hold the stance until it fades or the player steers.
         private bool settlingFromAttack;
+        // Overwrite mode: the finished attack clip holding its last frame on the locomotion track.
+        private TrackEntry heldAttackEntry;
+        private float heldAttackUntil;
         private TrackEntry currentAttackEntry = null;
         private bool forceOverrideActive = false;
         private bool grabbedPoseActive;
@@ -345,6 +348,8 @@ namespace junklite
                 return;
 
             UpdateAttackHold();
+            if (UpdateHeldAttackPose())
+                return;
 
             bool facingRight = controller.IsFacingRight;
             bool flipped = facingRight != lastFacingRight;
@@ -773,11 +778,20 @@ namespace junklite
                 return;
             }
 
+            TrackEntry finished = currentAttackEntry;
             ClearCurrentAttack();
             attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
 
             if (skeletonAnimation != null)
-                skeletonAnimation.AnimationState.AddEmptyAnimation(overlayTrack, attackMixOut, attackMixOutDelay);
+            {
+                // A positive Spine delay counts from the START of the previous entry, in that entry's
+                // track time. The clip has already reached its end here, so count the hold from now:
+                // its last frame stays on screen for attackMixOutDelay seconds, then the blend-out starts.
+                float delay = finished != null && finished.TrackIndex == overlayTrack
+                    ? finished.TrackTime + attackMixOutDelay * Mathf.Max(finished.TimeScale, 0.0001f)
+                    : attackMixOutDelay;
+                skeletonAnimation.AnimationState.AddEmptyAnimation(overlayTrack, attackMixOut, delay);
+            }
 
             NotifyPlayerAttackComplete();
         }
@@ -793,9 +807,47 @@ namespace junklite
                 return;
             }
 
+            TrackEntry finished = currentAttackEntry;
             ClearCurrentAttack();
             attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
 
+            // Hold the last frame first; UpdateHeldAttackPose returns to locomotion when it runs out.
+            if (attackMixOutDelay > 0f && finished != null && !IsDead)
+            {
+                heldAttackEntry = finished;
+                heldAttackUntil = Time.time + attackMixOutDelay;
+                NotifyPlayerAttackComplete();
+                return;
+            }
+
+            ReturnFromOverwriteAttack();
+            NotifyPlayerAttackComplete();
+        }
+
+        /// <summary>
+        /// Overwrite mode: keeps the finished attack's last frame on screen for attackMixOutDelay seconds.
+        /// Returns true while holding, so locomotion does not replace the pose. Anything else that takes
+        /// the locomotion track (a new attack, hurt, dash, death, a skeleton swap) ends the hold.
+        /// </summary>
+        private bool UpdateHeldAttackPose()
+        {
+            if (heldAttackEntry == null) return false;
+
+            if (IsDead || skeletonAnimation.AnimationState.GetCurrent(locomotionTrack) != heldAttackEntry)
+            {
+                heldAttackEntry = null;
+                return false;
+            }
+
+            if (Time.time < heldAttackUntil) return true;
+
+            heldAttackEntry = null;
+            ReturnFromOverwriteAttack();
+            return false;
+        }
+
+        private void ReturnFromOverwriteAttack()
+        {
             // Return to appropriate locomotion
             if (playerState != null)
             {
@@ -813,8 +865,6 @@ namespace junklite
                 }
                 SnapAfterParryClip();
             }
-
-            NotifyPlayerAttackComplete();
         }
 
         private void OnAttackInterrupted()
@@ -2113,6 +2163,21 @@ namespace junklite
             if (animName == stun) return stunTimeScale;
             if (animName == death) return deathTimeScale;
             return fallback;
+        }
+
+        /// <summary>
+        /// Re-applies tuning that is cached when the rig is set up (the Spine mix table).
+        /// Call after changing tuning fields at runtime (the Animation Tuner dev tool does).
+        /// Every other tuning value is read when a clip starts, so it needs no refresh.
+        /// </summary>
+        public void RefreshTuning()
+        {
+            ConfigureMixes(skeletonAnimation != null ? skeletonAnimation.AnimationState?.Data : null);
+            if (!HasSidedSkeletons) return;
+            ConfigureMixes(rightSkeleton.AnimationState?.Data);
+            ConfigureMixes(leftSkeleton.AnimationState?.Data);
+            if (frontSkeleton != null) ConfigureMixes(frontSkeleton.AnimationState?.Data);
+            if (backSkeleton != null) ConfigureMixes(backSkeleton.AnimationState?.Data);
         }
 
         private void ConfigureMixes(Spine.AnimationStateData data)

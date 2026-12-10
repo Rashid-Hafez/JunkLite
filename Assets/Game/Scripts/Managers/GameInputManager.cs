@@ -474,7 +474,8 @@ namespace junklite
         private static bool IsDevConsoleClick(InputAction.CallbackContext context)
         {
 #if UNITY_EDITOR
-            return context.control?.device is Mouse && EditorRuntimeDevToolsPanel.ContainsPointer();
+            return context.control?.device is Mouse &&
+                   (EditorRuntimeDevToolsPanel.ContainsPointer() || AnimationTunerPanel.ContainsPointer());
 #else
             return false;
 #endif
