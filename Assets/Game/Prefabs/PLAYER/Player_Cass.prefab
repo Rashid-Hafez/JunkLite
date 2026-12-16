@@ -590,7 +590,7 @@ MeshRenderer:
   m_RenderingLayerMask: 3
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a675b97e1fc794fa7b807f5b688935e0, type: 2}
+  - {fileID: 2100000, guid: 43cec414cdffe4cf09990506db78bae9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -732,13 +732,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62c28bcef38f04861ba02b880f6c311c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SpriteSmearDriver
+  noiseFps: 120
   smearOnDash: 1
   dashAmount: 1
   trailSeconds: 0.06
   minSpeed: 4
+  riseTime: 0.02
   relaxTime: 0.06
+  pivotForward: 0.6
   allowVertical: 0
-  teleportDistance: 3
+  teleportSpeed: 120
 --- !u!1 &3139515997621657487
 GameObject:
   m_ObjectHideFlags: 0
@@ -7561,13 +7564,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62c28bcef38f04861ba02b880f6c311c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SpriteSmearDriver
+  noiseFps: 120
   smearOnDash: 1
   dashAmount: 1
   trailSeconds: 0.06
   minSpeed: 4
+  riseTime: 0.02
   relaxTime: 0.06
+  pivotForward: 0.6
   allowVertical: 0
-  teleportDistance: 3
+  teleportSpeed: 120
 --- !u!1 &8139246915902137412
 GameObject:
   m_ObjectHideFlags: 0

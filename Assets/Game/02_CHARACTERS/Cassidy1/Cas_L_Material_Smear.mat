@@ -149,12 +149,16 @@ Material:
     - _Saturation: 1
     - _ShadowAlphaCutoff: 0.1
     - _Shininess: 0
+    - _SmearEdgeBias: 0.5
+    - _SmearEdgeWidth: 0.15
     - _SmearFalloff: 2
+    - _SmearJitter: 0.35
     - _SmearMaxLength: 1.5
     - _SmearNoiseAmount: 0.463
     - _SmearNoiseScale: 10
+    - _SmearSteps: 4
     - _SmearStrength: 2
-    - _SmearTintAmount: 1
+    - _SmearTintAmount: 0.591
     - _Smoothness: 1
     - _SmoothnessSource: 1
     - _SmoothnessTextureChannel: 0
