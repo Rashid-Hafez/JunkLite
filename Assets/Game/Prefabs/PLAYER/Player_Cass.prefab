@@ -541,6 +541,8 @@ GameObject:
   - component: {fileID: 2997358983617716434}
   - component: {fileID: 7515036385496870035}
   - component: {fileID: 6398093697843198250}
+  - component: {fileID: 1349168148444408981}
+  - component: {fileID: 7430832049677210199}
   m_Layer: 16
   m_Name: Cass_R
   m_TagString: Untagged
@@ -700,6 +702,43 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58e3a9b80754b7545a1dff4d8475b51f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: spine-unity-examples::Spine.Unity.Examples.SkeletonGhostRenderer
+--- !u!114 &1349168148444408981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2536999190816804530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26947ae098a8447408d80c0c86e35b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonRendererCustomMaterials
+  skeletonRenderer: {fileID: 662421342743219216}
+  customSlotMaterials: []
+  customMaterialOverrides:
+  - overrideDisabled: 0
+    originalMaterial: {fileID: 2100000, guid: a675b97e1fc794fa7b807f5b688935e0, type: 2}
+    replacementMaterial: {fileID: 2100000, guid: 43cec414cdffe4cf09990506db78bae9, type: 2}
+--- !u!114 &7430832049677210199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2536999190816804530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62c28bcef38f04861ba02b880f6c311c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SpriteSmearDriver
+  smearOnDash: 1
+  dashAmount: 1
+  trailSeconds: 0.06
+  minSpeed: 4
+  relaxTime: 0.06
+  allowVertical: 0
+  teleportDistance: 3
 --- !u!1 &3139515997621657487
 GameObject:
   m_ObjectHideFlags: 0
@@ -6504,9 +6543,8 @@ MonoBehaviour:
   enemyHitRumbleDuration: 0.1
   upAttackCooldown: 1
   upLaunchHitstop: 0.05
-  attackCooldown: 0
+  attackCooldown: 0.2
   comboWindow: 0.2
-  bufferDuration: 0.1
   delayBeforeAttack: 0
   animationLeadTime: 0.05
   attackOpenWindow: 0.28
@@ -7332,6 +7370,8 @@ GameObject:
   - component: {fileID: 4081691208372818338}
   - component: {fileID: 5609416370341082672}
   - component: {fileID: 1684869031273181370}
+  - component: {fileID: 6436053134282851266}
+  - component: {fileID: 4832188928751487910}
   m_Layer: 16
   m_Name: Cass_L
   m_TagString: Untagged
@@ -7491,6 +7531,43 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58e3a9b80754b7545a1dff4d8475b51f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: spine-unity-examples::Spine.Unity.Examples.SkeletonGhostRenderer
+--- !u!114 &6436053134282851266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7872699426221196005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26947ae098a8447408d80c0c86e35b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonRendererCustomMaterials
+  skeletonRenderer: {fileID: 8782342096758303704}
+  customSlotMaterials: []
+  customMaterialOverrides:
+  - overrideDisabled: 0
+    originalMaterial: {fileID: 2100000, guid: 088d7cef66ab84d11937ff6e4e57a1ef, type: 2}
+    replacementMaterial: {fileID: 2100000, guid: 4dcf51f55714044f5a722b4d110f0494, type: 2}
+--- !u!114 &4832188928751487910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7872699426221196005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62c28bcef38f04861ba02b880f6c311c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SpriteSmearDriver
+  smearOnDash: 1
+  dashAmount: 1
+  trailSeconds: 0.06
+  minSpeed: 4
+  relaxTime: 0.06
+  allowVertical: 0
+  teleportDistance: 3
 --- !u!1 &8139246915902137412
 GameObject:
   m_ObjectHideFlags: 0

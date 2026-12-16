@@ -58,10 +58,10 @@ namespace junklite
         [Header("Attack Timing & Combo Windows")]
         [Tooltip("Delay after attack animation ends before player can attack again.")]
         [SerializeField] private float attackCooldown = 0.15f;
-        [Tooltip("Time window after attack ends to continue combo string.")]
-        [SerializeField] private float comboWindow = 0.6f;
-        [Tooltip("How long an early attack input remains valid in buffer.")]
-        [SerializeField] private float bufferDuration = 0.35f;
+        [Tooltip("One window for the combo string: after a hit ends, the next press inside it continues the string " +
+                 "(an early press is buffered this long too), and she holds the attack pose and can't move. " +
+                 "No press: she goes back to idle and the combo resets.")]
+        [SerializeField] private float comboWindow = 0.2f;
 
         [Header("Attack Hit Window")]
         [SerializeField] private float delayBeforeAttack = 0.1f;
@@ -151,6 +151,34 @@ namespace junklite
         #region Properties
 
         public bool IsAttacking => isAttacking;
+
+        // Between hits of a grounded side string: pose held, movement locked, until the next hit or the window ends.
+        private float stringHoldUntil = -1f;
+
+        /// <summary>The string is waiting for its next hit (between hits, inside the combo window).</summary>
+        public bool IsInStringHold => stringHoldUntil > 0f && !isAttacking;
+
+        /// <summary>
+        /// While an attack runs: seconds the animator should hold its last frame when it ends, because a
+        /// grounded side hit that isn't the string's last may still be followed. 0 for the last hit and
+        /// every other attack.
+        /// </summary>
+        public float StringHoldSeconds => IsMidString ? ScaledComboWindow : 0f;
+
+        private bool IsMidString =>
+            isAttacking && currentAttackDir == AttackDirection.Side && currentAttackGrounded &&
+            activeWeaponData != null &&
+            currentComboIndex < activeWeaponData.GetComboLength(AttackDirection.Side, true) - 1;
+
+        /// <summary>Jump or dash between hits: the string ends there (combo reset, movement back).</summary>
+        public void EndStringHold()
+        {
+            if (stringHoldUntil < 0f) return;
+            stringHoldUntil = -1f;
+            hasBufferedInput = false;
+            combat?.ResetCombo();
+            ReleaseAttackInputLock();
+        }
 
         /// <summary>True while attacking and past the committed part of the swing.</summary>
         public bool IsAttackCancelable => isAttacking && Time.time >= attackCancelableTime;
@@ -270,6 +298,13 @@ namespace junklite
         private void Update()
         {
             combat?.Tick(Time.deltaTime);
+
+            // The window ran out with no next hit: movement comes back (the combo resets on the same timer).
+            if (stringHoldUntil > 0f && !isAttacking && Time.time >= stringHoldUntil && !hasBufferedInput)
+            {
+                stringHoldUntil = -1f;
+                ReleaseAttackInputLock();
+            }
 
             if (!hasBufferedInput) return;
 
@@ -421,7 +456,7 @@ namespace junklite
             hasBufferedInput = true;
             bufferedInput = moveInput;
             bufferedGrounded = isGrounded;
-            bufferTimer = bufferDuration;
+            bufferTimer = ScaledComboWindow;
         }
 
         private void StartAttack(AttackDirection dir, float horizontalInput)
@@ -456,6 +491,7 @@ namespace junklite
             if (dir == AttackDirection.Up)
                 lastUpAttackTime = Time.time;
 
+            stringHoldUntil = -1f;
             isAttacking = true;
             attackAnimationRequested = false;
             attackCancelableTime = Time.time + animationLeadTime + delayBeforeAttack + attackOpenWindow +
@@ -536,6 +572,7 @@ namespace junklite
             WeaponData completedWeaponData = activeWeaponData;
             AttackDirection completedDirection = currentAttackDir;
             bool completedGrounded = currentAttackGrounded;
+            bool midString = IsMidString;
 
             CancelActiveAttackExecution();
             if (completedCombatState != null && completedCombatState.Data == completedWeaponData)
@@ -552,6 +589,14 @@ namespace junklite
                 playerState.SetAttacking(false);
             }
 
+            // Mid-string: stay locked in the pose while the next hit may come.
+            if (midString)
+            {
+                stringHoldUntil = Time.time + ScaledComboWindow;
+                return;
+            }
+
+            stringHoldUntil = -1f;
             ReleaseAttackInputLock();
         }
 
@@ -566,6 +611,7 @@ namespace junklite
             isAttacking = false;
             activeWeaponData = null;
             hasBufferedInput = false;
+            stringHoldUntil = -1f;
 
             if (playerState != null)
             {
@@ -574,6 +620,16 @@ namespace junklite
             }
 
             ReleaseAttackInputLock();
+        }
+
+        /// <summary>True while this manager's attack holds the player's input lock.</summary>
+        public bool HoldsAttackInputLock => attackInputLockApplied;
+
+        /// <summary>Parry cuts any attack at any point (startup, hit window, recovery or string hold) and resets the combo.</summary>
+        public void CancelForParry()
+        {
+            EndStringHold();
+            OnAttackInterrupted();
         }
 
         /// <summary>

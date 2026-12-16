@@ -189,7 +189,7 @@ namespace junklite.Tests
 
             weapons.AttackSpeedMultiplier = 2f;
             Assert.That(bladeCombat.AttackCooldown, Is.EqualTo(0.15f / 2f).Within(0.0001f));
-            Assert.That(bladeCombat.ComboWindow, Is.EqualTo(0.6f / 2f).Within(0.0001f));
+            Assert.That(bladeCombat.ComboWindow, Is.EqualTo(0.2f / 2f).Within(0.0001f));
         }
 
         [Test]

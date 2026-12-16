@@ -173,10 +173,14 @@ Shader "Hidden/JunkLite/PixelateWorld"
         struct MaskAttributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
         struct MaskVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : TEXCOORD1; };
 
+        // Player smear: moves the tail vertices exactly like the character shader does, so the stretched tail
+        // is masked (kept full res) with the body. A no-op for every renderer without smear values set.
+        #include "Assets/Game/Shaders/Include/JunkLiteSmear.hlsl"
+
         MaskVaryings VertMask(MaskAttributes v)
         {
             MaskVaryings o;
-            o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+            o.positionCS = TransformObjectToHClip(JunkLiteSmearOS(v.positionOS.xyz, v.uv));
             o.uv = v.uv;
             o.color = v.color;
             return o;

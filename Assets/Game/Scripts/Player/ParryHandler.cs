@@ -60,6 +60,7 @@ namespace junklite
         private PlayerState playerState;
         private PlayerCharacter playerChar;
         private Character2D5Controller controller;
+        private WeaponManager weaponManager;
         private AudioManager audioManager;
 
         private bool parryActive;
@@ -82,6 +83,7 @@ namespace junklite
             playerState = GetComponent<PlayerState>();
             playerChar = GetComponent<PlayerCharacter>();
             controller = GetComponent<Character2D5Controller>();
+            weaponManager = GetComponent<WeaponManager>();
             audioManager = AudioManager.Instance;
 
             if (GameInputManager.Instance != null)
@@ -101,7 +103,7 @@ namespace junklite
         {
             // cannot parry while already in parry or when state disallows it
             if (parryActive) return;
-            if (playerState != null && !playerState.CanParry)
+            if (playerState != null && !playerState.CanParry && !TryCancelAttackIntoParry())
                 return;
 
             // kill any residual momentum so the player stops immediately
@@ -109,6 +111,20 @@ namespace junklite
 
             PlayParryStartSound();
             parryRoutine = StartCoroutine(ParryCoroutine());
+        }
+
+        /// <summary>
+        /// Parry cuts any ground attack or combo-string hold. Only cancels when the attack is
+        /// the one thing blocking the parry, so a stunned or locked player keeps their swing.
+        /// </summary>
+        private bool TryCancelAttackIntoParry()
+        {
+            if (playerState == null || weaponManager == null) return false;
+            if (!weaponManager.IsAttacking && !weaponManager.IsInStringHold) return false;
+            if (!playerState.CanParryIgnoringAttack(weaponManager.HoldsAttackInputLock)) return false;
+
+            weaponManager.CancelForParry();
+            return playerState.CanParry;
         }
 
         private IEnumerator ParryCoroutine()

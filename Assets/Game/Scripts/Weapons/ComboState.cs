@@ -173,8 +173,10 @@ namespace junklite
             if (dir == AttackDirection.Side)
                 AdvanceCombo(wasGrounded, weaponData);
 
+            // The cooldown only follows the grounded string's last hit (the index wrapped back to 0):
+            // between hits the next one must be able to start at once.
             cooldownTimer = 0f;
-            onCooldown = true;
+            onCooldown = dir == AttackDirection.Side && wasGrounded && sideComboIndex == 0;
             comboTimer = 0f;
             comboActive = true;
         }

@@ -779,17 +779,18 @@ namespace junklite
             }
 
             TrackEntry finished = currentAttackEntry;
+            float hold = AttackEndHold();
             ClearCurrentAttack();
-            attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
+            attackChainUntil = Time.time + attackMixOut + hold;
 
             if (skeletonAnimation != null)
             {
                 // A positive Spine delay counts from the START of the previous entry, in that entry's
                 // track time. The clip has already reached its end here, so count the hold from now:
-                // its last frame stays on screen for attackMixOutDelay seconds, then the blend-out starts.
+                // its last frame stays on screen for the hold, then the blend-out starts.
                 float delay = finished != null && finished.TrackIndex == overlayTrack
-                    ? finished.TrackTime + attackMixOutDelay * Mathf.Max(finished.TimeScale, 0.0001f)
-                    : attackMixOutDelay;
+                    ? finished.TrackTime + hold * Mathf.Max(finished.TimeScale, 0.0001f)
+                    : hold;
                 skeletonAnimation.AnimationState.AddEmptyAnimation(overlayTrack, attackMixOut, delay);
             }
 
@@ -808,20 +809,29 @@ namespace junklite
             }
 
             TrackEntry finished = currentAttackEntry;
+            float hold = AttackEndHold();
             ClearCurrentAttack();
-            attackChainUntil = Time.time + attackMixOut + attackMixOutDelay;
+            attackChainUntil = Time.time + attackMixOut + hold;
 
             // Hold the last frame first; UpdateHeldAttackPose returns to locomotion when it runs out.
-            if (attackMixOutDelay > 0f && finished != null && !IsDead)
+            if (hold > 0f && finished != null && !IsDead)
             {
                 heldAttackEntry = finished;
-                heldAttackUntil = Time.time + attackMixOutDelay;
+                heldAttackUntil = Time.time + hold;
                 NotifyPlayerAttackComplete();
                 return;
             }
 
             ReturnFromOverwriteAttack();
             NotifyPlayerAttackComplete();
+        }
+
+        // How long the finished swing's last frame stays before blending out: attackMixOutDelay, plus the
+        // combo window between hits of a string (never blend toward idle mid-combo; the next hit cuts it).
+        private float AttackEndHold()
+        {
+            float stringHold = weaponManager != null ? weaponManager.StringHoldSeconds : 0f;
+            return attackMixOutDelay + stringHold;
         }
 
         /// <summary>

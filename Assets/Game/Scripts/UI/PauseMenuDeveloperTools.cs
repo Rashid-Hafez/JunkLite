@@ -65,6 +65,7 @@ namespace junklite
             AddEnemy("HYENA / EASY", "Assets/Game/Prefabs/Enemies/Hyena EASY.prefab");
             AddEnemy("HYENA / BLUE", "Assets/Game/Prefabs/Enemies/Hyena Blue.prefab");
             AddEnemy("HYENA / GREEN", "Assets/Game/Prefabs/Enemies/Hyena Green.prefab");
+            AddEnemy("RAPIER", "Assets/Game/Prefabs/Enemies/Rapier.prefab");
             AddEnemy("ROBOT", "Assets/Game/Prefabs/Enemies/Robot Enemy.prefab");
             AddEnemy("BRUTE (BOSS)", "Assets/Game/ENEMIES/Brute/Brute Boss.prefab");
             AddEnemy("FLYING DUMMY", "Assets/Game/Prefabs/Enemies/Flying Dummy.prefab");

@@ -33,7 +33,12 @@ namespace junklite
             string sdfPath = $"{FontsFolder}/{sdfName}";
             TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(sdfPath);
             if (existing != null)
-                AssetDatabase.DeleteAsset(sdfPath);
+            {
+                // Rebuild in place. Deleting and re-creating the asset gave it a new GUID, which
+                // broke every prefab, scene and UIFontCatalog reference to it (2026-12-14).
+                RebuildInPlace(existing, source);
+                return;
+            }
 
             TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(source);
 
@@ -49,6 +54,42 @@ namespace junklite
             }
 
             EditorUtility.SetDirty(fontAsset);
+        }
+
+        /// <summary>Clears the glyph cache and re-adds printable ASCII, keeping the asset, its GUID and its sub-assets.</summary>
+        private static void RebuildInPlace(TMP_FontAsset fontAsset, Font source)
+        {
+            var serialized = new SerializedObject(fontAsset);
+            SerializedProperty sourceFont = serialized.FindProperty("m_SourceFontFile");
+            if (sourceFont != null && sourceFont.objectReferenceValue != source)
+            {
+                sourceFont.objectReferenceValue = source;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            fontAsset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            fontAsset.ClearFontAssetData(true);
+            if (!fontAsset.TryAddCharacters(PrintableAscii, out string missing) && !string.IsNullOrEmpty(missing))
+                Debug.LogWarning($"{fontAsset.name}: the source font has no glyphs for \"{missing}\".");
+
+            if (fontAsset.material != null)
+            {
+                Shader overlay = Shader.Find(OverlayShaderName);
+                if (overlay != null)
+                    fontAsset.material.shader = overlay;
+            }
+
+            EditorUtility.SetDirty(fontAsset);
+        }
+
+        private static readonly string PrintableAscii = BuildPrintableAscii();
+
+        private static string BuildPrintableAscii()
+        {
+            var chars = new char[126 - 32 + 1];
+            for (int i = 0; i < chars.Length; i++)
+                chars[i] = (char)(32 + i);
+            return new string(chars);
         }
     }
 }

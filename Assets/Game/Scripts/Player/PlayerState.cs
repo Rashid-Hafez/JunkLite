@@ -66,6 +66,11 @@ namespace junklite
         /// <summary>True when player is allowed to initiate a parry (grounded, alive, not stunned/attacking/etc).</summary>
         public bool CanParry => IsAlive && IsGrounded && !IsFalling && !IsStunned && !IsActionBlocked(StatusActionBlock.Parry) && !IsInputLocked && !IsAttacking;
 
+        /// <summary>CanParry if the running attack (and its input lock) were cancelled. Used to parry out of attack strings.</summary>
+        public bool CanParryIgnoringAttack(bool attackHoldsInputLock) =>
+            IsAlive && IsGrounded && !IsFalling && !IsStunned && !IsActionBlocked(StatusActionBlock.Parry) &&
+            inputLocks.Count == 0 && (!legacyInputLocked || attackHoldsInputLock);
+
         /// <summary>How many air attacks have been used this air time.</summary>
         public int AirAttacksUsed { get; private set; }
 

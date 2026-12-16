@@ -9,6 +9,17 @@
 >
 > After architecture changes, run `graphify update .` again so the next developer and agent get accurate answers. Details are in `GRAPHIFY_WORKFLOW.md`. The graph covers C# and `.md` files only and does not replace this document.
 
+### UI font GUIDs: "Rebuild New UI Font Assets" no longer re-creates assets (2026-12-14)
+- **Symptom:** the Animation Tuner section headers (ZuumeEdge) rendered blank. Upgrades Page, Missions Page, Objective Tracker HUD, Menu and `UIFontCatalog` lost the same font.
+- **Cause:** `ZuumeEdge-Regular SDF.asset.meta` had a new GUID locally (`d418…`, committed `eec8…`), so every reference broke. `JunkLite > UI > Rebuild New UI Font Assets` (`UIFontAssetBuilder`) deleted and re-created each font asset, and each run gave it a new GUID. AGENTS.md tells people to run it when glyphs are missing, so anyone could hit this after a pull.
+- **Fix:** the committed meta is restored. `UIFontAssetBuilder` now rebuilds an existing asset in place (source font, Dynamic, `ClearFontAssetData`, printable ASCII re-added, overlay shader), which keeps its GUID. It only creates an asset when none exists.
+- **While a font is missing:** `UIFonts.GetOrCreate` falls back to a nameless runtime font made from the .ttf, so code-styled HUD text still reads but authored prefab references don't. If headers go blank again, check the meta GUID against git first.
+
+### Rapier enemy: Hyena variant, replaces the Service Floor Hyenas (2026-12-14)
+- `Prefabs/Enemies/Rapier.prefab` is a **prefab variant** of `Hyena.prefab` (same `HyenaEnemy` / `HyenaBrain`, same tuning). It overrides the Spine rig (`ENEMIES/Rapier v1`), `walk` = `Walk` and `attack` = `Attack_1` on `EnemySpineAnimationController`, `baseStats` (`New Enemies/Rapier/Rapier Stats.asset`, a copy of the Hyena's `Robot Character Stats`) and both hitboxes (longer and thinner for the rapier; see ENEMIES.md > Hitboxes). It counts as `EnemyType.Hyena`.
+- Rapier import fixes: SkeletonData scale 0.02 (was 0.01, half the Hyena's size), `Rapier_Material` on `URP_Unlit_DamageFlash` with the Hyena's flash settings, and `Rapier.png` imported like the Hyena's (sRGB, alpha is transparency, Point, **Non-Power of 2: None**). The default *To Nearest* resampled the 205×523 atlas to 256×512 and erased the 1–2 px blade.
+- Service Floor's 7 Hyenas were swapped to the Rapier with `ReplacePrefabAssetOfPrefabInstance` (by hierarchy), which keeps positions, drops, pursuit radius and encounter links. Registered in the dev console (`RAPIER`) and `EnemyArchitectureValidation.MeleeEnemyPrefabs`; the validator treats a `Rapier` path as a Hyena brain.
+
 ### Videos re-encoded to VP8 for Linux / Steam Deck (2026-12-10)
 - Videos didn't play on the Steam Deck. Unity's Linux player can't decode H.264 or .mov, and Proton often fails on them too.
 - All three clips now re-encode to VP8 on import (default target settings, no per-platform override): `Movies/CMA loading with audio.mp4` and `Movies/Slyas Kruz Intro.mp4` (Simulation cinematic), and `COMPLETED! vfx.mov` (loading screen). VP8 plays on Windows, Mac and Linux. Imported sizes: 2.7 MB, 13 MB and 0.06 MB.
@@ -32,6 +43,14 @@
   - The override keeps each renderer's own material properties: alpha = `_MainTex` × `_BaseMap` × vertex alpha, clipped at 0.5. Pixels behind world geometry in `_CameraDepthTexture` are discarded, so characters behind pillars stay pixelated.
   - Works for opaque (Cassidy, Spine Sprite URP, queue 2450) and transparent (`URP_Unlit_DamageFlash`) characters, and for shaders with no depth pass (built-in `Spine/Skeleton` Hyena variants).
   - Not used: an earlier depth-copy-before-`Depth Override` mask, which missed every opaque character.
+- **Player smear (2026-12-14), player only and reversible:**
+  - `Shaders/JunkLite-Spine-Sprite-Smear.shader` is a 1:1 copy of Spine-Sprite-URP (spine urp-shaders 4.2.49) with a vertex smear wrapped around all 5 passes (ForwardLit, ShadowCaster, DepthOnly, DepthNormals, Unlit), so depth, alpha clip, emission and Depth Override behave as before. Re-diff it after Spine updates.
+  - Math in `Shaders/Include/JunkLiteSmear.hlsl`: vertices behind the body centre are pushed back along the recent-motion vector; the tail can be tinted HDR (vertex colour) for bloom. At `_SmearAmount` 0 it is the original shader.
+  - Used only by `Cas_R_Material_Smear` / `Cas_L_Material_Smear` (copies; originals untouched) through Spine `SkeletonRendererCustomMaterials` on `Player_Cass` `Cass_R`/`Cass_L`. **Rollback: untick that component.** F/B skeletons are not smeared.
+  - `Scripts/Rendering/SpriteSmearDriver.cs` feeds motion via a property block, subscribes to `Character2D5Controller.OnDashStarted/Ended`, writes nothing while idle. Inspector: `Scripts/Rendering/Editor/SpineSpriteSmearShaderGUI.cs` (not Spine's GUI, which can swap the shader back by name).
+  - Smear uniforms sit outside Spine's closed `UnityPerMaterial` CBUFFER, so the smear material isn't SRP-Batcher batched (one renderer).
+  - Look (2026-12-16, rev 2): the core never moves. Only vertices in the outer `_SmearEdgeWidth` band on the trailing side can smear, and only a random share (`_SmearNoiseAmount`) of those break off, at near-full stretch, stepped (`_SmearSteps`) and flared sideways (`_SmearJitter`). Shards are seeded from vertex UV and re-rolled `noiseFps` times per second via `_SmearSeed`. `_SmearVector.w` = body half height. Driver `pivotForward` (default 0) shifts the core box along the motion.
+  - Pixelate World: `PixelateWorld.shader` `VertMask` includes `JunkLiteSmear.hlsl` and applies `JunkLiteSmearOS`, so the stretched tail is in the character mask and stays full res with the body. It is a no-op for every renderer with no smear values set (uniforms default 0). Keep the two vertex paths in sync: change the math only in the include.
 - **Keep-crisp opt-in (`PixelateKeepCrisp`, rendering layers):**
   - Anything not on a character layer opts in through the rendering layers `PixelCrisp` (alpha coverage), `PixelCrispAdditive` (brightness coverage, for additive glows) and `PixelCrispSolid` (full coverage, opaque meshes), in Tags & Layers > Rendering Layers. Rendering layers only affect drawing, so physics/gameplay layers stay as they are.
   - `Scripts/Rendering/PixelateKeepCrisp.cs` sets the bit on its renderers (children too) in Awake. `Auto` picks per material: additive (`_DstBlend` = One, or "Additive" in the shader name) → Additive, render queue < 2450 → Solid, else Alpha. Renderers parented later need `Apply()`.
@@ -148,6 +167,27 @@
 - **Brute intro (Service Floor `Story & Objectives/BruteIntro`):** trigger moved z 246 → 254 (Brute stands at 268). Steps: lock, `BruteIntroCam` (blend out 0, released under the black), music, wait, dialogue, new **Story/Brute Intro Dash** (`BruteBrain.PlayIntroDash`: faces her, taunt/point clip 1.2 s, then `DashTo` along the lane at his dash speed with `9_Throw` fitted to the dash, stops 3.5 m short, no damage), new **UI/Screen Fade** cut to black (`FaderCanvas/Image`, canvas now override sorting 90), wait 0.5, unlock, wait 0.3, fade in 0.6, then `BruteBrain.Engage()` (normal move roll) instead of `OpenWithCharge`. `introScripted` blocks `TickBrain`/`EvaluateNextAction` from `PlayIntroDash` until `Engage`/`OpenWithCharge` (cleared in `OnDisable`). Verified in Play Mode (dialogue advanced by script).
 - **Parried dash shove:** `ParryHandler` pushes along enemy − player, and a fast dash can carry the Brute's centre past hers, so he slid behind her. `BruteEnemy.OnParryStunned` now stores the reverse of his dash facing while still in `DashState`, and `ApplyParryPush` uses it for a heavy parry. Not play-tested.
 - **Title screen:** `ROOFTOP` item (03, `menu-rooftop`, `TitleCommand.Rooftop`, inserted before Calibrate, so the enum order still matches the buttons) → `MainMenuController.OnRooftop` (`Rooftop Scene v2`, current profile). Package edit: keep when re-importing `Assets/Junklite`.
+
+### Parry cancels any ground attack (2026-12-11)
+
+- `ParryHandler.BeginParry` now cuts a running ground attack (startup, hit window or recovery) or a combo-string hold: `WeaponManager.CancelForParry` ends the string, interrupts the attack and resets the combo.
+- It only cancels when the attack is the one thing blocking the parry (`PlayerState.CanParryIgnoringAttack`, using `WeaponManager.HoldsAttackInputLock`). Stunned, airborne or otherwise locked players keep their swing.
+- Verified (Play Mode): parry 0.03 s into Combo_1 and during the hold both start Parry_1 at once; the next attack is Combo_1 again.
+
+### Ground combo string: no idle blend between hits (2026-12-11)
+
+- **Bug:** a finished hit blended toward idle straight away (`attackMixOutDelay` 0), while the next hit started a lead time later, so a frame of idle showed between hits.
+- **Now:**
+  - `WeaponManager.comboWindow` (0.2 s) is the one window. `bufferDuration` is gone; the buffer uses the window.
+  - After a grounded side hit that isn't the string's last (`IsMidString`), the attack input lock stays on and `stringHoldUntil` runs.
+  - `SpineAnimationController.AttackEndHold` adds `StringHoldSeconds` to the last-frame hold, so the next hit chains from the held pose (`attackToAttackBlend`).
+  - Window expires: the lock is released, the animator blends to idle and `ComboState` resets. Jump/dash call `EndStringHold` from `PlayerCharacter.TryClearAttackFor`.
+  - `HandleAttackInput` lets attacks through during the hold.
+  - `ComboState.OnAttackComplete` starts the cooldown only when the grounded string wrapped (`attackCooldown` 0.2 s on `Player_Cass`).
+- **Verified (Play Mode):**
+  - Mashing while holding right: Combo_1 → 2 → 3 chain directly, with no Idle or Run between. She moves only by each hit's lunge.
+  - One hit then wait: she holds 0.2 s, then Idle; the next press is hit 1 again.
+  - Jump during the hold jumps at once.
 
 ### Cass materials on the Spine URP Sprite shader (2026-11-23)
 

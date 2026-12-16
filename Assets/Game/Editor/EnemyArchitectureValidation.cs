@@ -12,7 +12,8 @@ namespace junklite.Editor
             "Assets/Game/Prefabs/Enemies/Hyena.prefab",
             "Assets/Game/Prefabs/Enemies/Hyena EASY.prefab",
             "Assets/Game/Prefabs/Enemies/Hyena Blue.prefab",
-            "Assets/Game/Prefabs/Enemies/Hyena Green.prefab"
+            "Assets/Game/Prefabs/Enemies/Hyena Green.prefab",
+            "Assets/Game/Prefabs/Enemies/Rapier.prefab"
         };
 
         private const string RobotPrefab = "Assets/Game/Prefabs/Enemies/Robot Enemy.prefab";
@@ -48,7 +49,8 @@ namespace junklite.Editor
                 return 1;
 
             int errors = ValidateCore(path, prefab, enemy, true);
-            bool isHyena = path.Contains("Hyena", StringComparison.Ordinal);
+            // The Rapier is a Hyena variant (same HyenaEnemy / HyenaBrain).
+            bool isHyena = path.Contains("Hyena", StringComparison.Ordinal) || path.Contains("Rapier", StringComparison.Ordinal);
             bool isGrunt = path.Contains("Grunt", StringComparison.Ordinal);
             EnemyBrain brain = prefab.GetComponent<EnemyBrain>();
 

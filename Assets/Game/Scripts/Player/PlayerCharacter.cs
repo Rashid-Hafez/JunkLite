@@ -734,6 +734,8 @@ namespace junklite
         /// </summary>
         private bool TryClearAttackFor(ref float bufferedUntil)
         {
+            // A jump or dash between combo hits ends the string and gives movement back.
+            _weaponManager?.EndStringHold();
             if (_weaponManager == null || !_weaponManager.IsAttacking)
                 return true;
 
@@ -863,7 +865,9 @@ namespace junklite
             if (IsGrabbed)
                 return;
 
-            if (playerState == null || !playerState.CanAttack || _weaponManager == null)
+            // Between combo hits input stays locked, but the next attack must still get through.
+            if (playerState == null || _weaponManager == null ||
+                (!playerState.CanAttack && !_weaponManager.IsInStringHold))
                 return;
 
             // One attack input, one weapon: whatever the arm currently carries.
