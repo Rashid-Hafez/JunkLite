@@ -4914,6 +4914,7 @@ GameObject:
   - component: {fileID: 1388872548669538631}
   - component: {fileID: 4033287822461114141}
   - component: {fileID: 4657519583580483318}
+  - component: {fileID: 3760086953691332975}
   m_Layer: 5
   m_Name: Electro hit
   m_TagString: Untagged
@@ -9857,6 +9858,20 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &3760086953691332975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2965222256817593503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1
 --- !u!1 &6611330793121379885
 GameObject:
   m_ObjectHideFlags: 0

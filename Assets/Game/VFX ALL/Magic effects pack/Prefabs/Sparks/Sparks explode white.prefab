@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6224162683587748283}
   - component: {fileID: 7403712441318567528}
   - component: {fileID: 8800081292415305644}
+  - component: {fileID: 5733833796406464301}
   m_Layer: 0
   m_Name: Sparks explode white
   m_TagString: Untagged
@@ -4903,3 +4904,17 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &5733833796406464301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8500920156052182585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc2fce112540a4df98cca80c6b7eb418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.PixelateKeepCrisp
+  coverage: 0
+  includeChildren: 1

@@ -18,10 +18,13 @@ namespace junklite
         private GameObject owner;
         private float shakeIntensity;
         private float dragRatio;
+        private float stunChance;
+        private float stunDuration;
 
         private float elapsed;
         private bool initialized;
         private bool released;
+        private ModInstance activeMod;
 
         // Track which enemies were already captured (one capture per enemy)
         private readonly HashSet<int> hitEnemyIDs = new();
@@ -29,7 +32,7 @@ namespace junklite
         // Enemies currently being dragged
         private readonly List<DraggedEnemy> draggedEnemies = new();
 
-        private static readonly Collider[] scanBuffer = new Collider[16];
+        private readonly Collider[] scanBuffer = new Collider[32];
 
         #endregion
 
@@ -40,6 +43,11 @@ namespace junklite
             public EnemyCharacter Enemy;
             public Vector3 Offset; // offset from pulse center when captured
             public float LastDamageTick; // Time.time of last DOT tick
+            public Rigidbody Rigidbody;
+            public bool WasKinematic;
+            public UnityEngine.AI.NavMeshAgent NavAgent;
+            public bool WasNavEnabled;
+            public bool StunOnRelease; // rolled once on capture, applied when the pulse drops the enemy
         }
 
         #endregion
@@ -56,8 +64,14 @@ namespace junklite
             LayerMask enemyLayerMask,
             GameObject pulseOwner,
             float hitShakeIntensity,
-            float dragDurationRatio)
+            float dragDurationRatio,
+            ModInstance modInstance = null,
+            float captureStunChance = 0f,
+            float captureStunDuration = 0f)
         {
+            EndModDuration();
+            activeMod = modInstance;
+            activeMod?.BeginActiveDuration(pulseLifetime);
             direction = moveDirection.normalized;
             speed = moveSpeed;
             lifetime = pulseLifetime;
@@ -68,18 +82,21 @@ namespace junklite
             owner = pulseOwner;
             shakeIntensity = hitShakeIntensity;
             dragRatio = Mathf.Clamp01(dragDurationRatio);
+            stunChance = Mathf.Clamp01(captureStunChance);
+            stunDuration = Mathf.Max(0f, captureStunDuration);
 
             elapsed = 0f;
             initialized = true;
             released = false;
 
             // Face the pulse in its travel direction
-            if (direction.x < 0f)
-            {
-                Vector3 s = transform.localScale;
-                s.x = -Mathf.Abs(s.x);
-                transform.localScale = s;
-            }
+            //if (direction.x < 0f)
+            //{
+            //    Vector3 s = transform.localScale;
+            //    s.x = -Mathf.Abs(s.x);
+            //    transform.localScale = s;
+            //}
+
         }
 
         #endregion
@@ -95,7 +112,8 @@ namespace junklite
             // Lifetime expired
             if (elapsed >= lifetime)
             {
-                ReleaseAll();
+                ReleaseAll(applyStuns: true);
+                EndModDuration();
                 Destroy(gameObject);
                 return;
             }
@@ -114,7 +132,7 @@ namespace junklite
             else if (!released)
             {
                 // Transition: release all dragged enemies once
-                ReleaseAll();
+                ReleaseAll(applyStuns: true);
             }
         }
 
@@ -142,23 +160,19 @@ namespace junklite
                 // First contact: damage + capture
                 hitEnemyIDs.Add(id);
 
-                // Deal damage
-                var damageable = enemy.GetComponentInParent<IDamageable>();
-                if (damageable != null && damageable.IsAlive)
-                {
-                    bool dealt = damageable.TakeDamage(new DamageInfo(
+                DamageResult result = DamageReceiverUtility.Receive(
+                    enemy,
+                    new DamageRequest(
                         tickDamage,
                         owner,
                         DamageType.Physical,
-                        Vector2.zero
-                    ));
+                        Vector2.zero));
 
-                    if (dealt)
-                        SpawnHitEffects(enemy);
+                if (result.WasApplied)
+                {
+                    SpawnHitEffects(enemy);
+                    CaptureEnemy(enemy);
                 }
-
-                // Capture for dragging
-                CaptureEnemy(enemy);
             }
         }
 
@@ -167,24 +181,30 @@ namespace junklite
             // Store offset so enemies don't all stack on the same point
             Vector3 offset = enemy.transform.position - transform.position;
 
+            var enemyRigidbody = enemy.GetComponent<Rigidbody>();
+            var navAgent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
+
             draggedEnemies.Add(new DraggedEnemy
             {
                 Enemy = enemy,
                 Offset = offset,
-                LastDamageTick = Time.time
+                LastDamageTick = Time.time,
+                Rigidbody = enemyRigidbody,
+                WasKinematic = enemyRigidbody != null && enemyRigidbody.isKinematic,
+                NavAgent = navAgent,
+                WasNavEnabled = navAgent != null && navAgent.enabled,
+                StunOnRelease = stunDuration > 0f && !enemy.ResistsModStun && Random.value < stunChance
             });
 
             // Disable enemy movement/AI so we can control their position
-            var rb = enemy.GetComponent<Rigidbody>();
-            if (rb != null)
+            if (enemyRigidbody != null)
             {
-                rb.isKinematic = true;
-                rb.linearVelocity = Vector3.zero;
+                enemyRigidbody.isKinematic = true;
+                enemyRigidbody.linearVelocity = Vector3.zero;
             }
 
-            var nav = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-            if (nav != null && nav.enabled)
-                nav.enabled = false;
+            if (navAgent != null && navAgent.enabled)
+                navAgent.enabled = false;
         }
 
         #endregion
@@ -213,19 +233,17 @@ namespace junklite
                     entry.LastDamageTick = Time.time;
                     draggedEnemies[i] = entry; // write back updated tick time
 
-                    var damageable = entry.Enemy.GetComponentInParent<IDamageable>();
-                    if (damageable != null && damageable.IsAlive)
-                    {
-                        bool dealt = damageable.TakeDamage(new DamageInfo(
+                    DamageResult result = DamageReceiverUtility.Receive(
+                        entry.Enemy,
+                        new DamageRequest(
                             tickDamage,
                             owner,
                             DamageType.Physical,
-                            Vector2.zero
-                        ));
+                            Vector2.zero,
+                            isTickDamage: true));
 
-                        if (dealt)
-                            SpawnHitEffects(entry.Enemy);
-                    }
+                    if (result.WasApplied)
+                        SpawnHitEffects(entry.Enemy);
                 }
             }
         }
@@ -234,7 +252,9 @@ namespace junklite
 
         #region Release
 
-        private void ReleaseAll()
+        // applyStuns: only on the pulse's normal drop (Update). The OnDisable/OnDestroy safety nets just restore
+        // physics, since they also run on scene teardown.
+        private void ReleaseAll(bool applyStuns = false)
         {
             if (released) return;
             released = true;
@@ -244,21 +264,21 @@ namespace junklite
                 var entry = draggedEnemies[i];
                 if (entry.Enemy == null) continue;
 
-                ReleaseEnemy(entry.Enemy);
+                ReleaseEnemy(entry);
+                if (applyStuns && entry.StunOnRelease && entry.Enemy.IsAlive)
+                    entry.Enemy.ApplyStun(stunDuration);
             }
 
             draggedEnemies.Clear();
         }
 
-        private void ReleaseEnemy(EnemyCharacter enemy)
+        private void ReleaseEnemy(DraggedEnemy entry)
         {
-            var rb = enemy.GetComponent<Rigidbody>();
-            if (rb != null)
-                rb.isKinematic = false;
+            if (entry.Rigidbody != null)
+                entry.Rigidbody.isKinematic = entry.WasKinematic;
 
-            var nav = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();
-            if (nav != null)
-                nav.enabled = true;
+            if (entry.NavAgent != null)
+                entry.NavAgent.enabled = entry.WasNavEnabled;
         }
 
         #endregion
@@ -272,7 +292,7 @@ namespace junklite
             var enemyCollider = enemy.GetComponent<Collider>();
             if (enemyCollider == null) return;
 
-            Vector3 hitPoint = enemyCollider.bounds.center;
+            Vector3 hitPoint = CombatEffectsManager.BodyHitPoint(enemyCollider);
             Vector3 hitDir = direction;
 
             CombatEffectsManager.Instance.SpawnEnemyHitVFX(hitPoint, hitDir);
@@ -290,8 +310,23 @@ namespace junklite
 
         #region Cleanup
 
+        private void EndModDuration()
+        {
+            activeMod?.EndActiveDuration();
+            activeMod = null;
+        }
+
+        private void OnDisable()
+        {
+            EndModDuration();
+            if (!released)
+                ReleaseAll();
+            initialized = false;
+        }
+
         private void OnDestroy()
         {
+            EndModDuration();
             // Safety net: release anyone still dragged if pulse is destroyed early
             if (!released)
                 ReleaseAll();
