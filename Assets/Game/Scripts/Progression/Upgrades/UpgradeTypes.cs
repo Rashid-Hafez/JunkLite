@@ -34,6 +34,10 @@ namespace junklite
         Mods,
     }
 
+    /// <summary>
+    /// CMA slot kinds. Only <see cref="Passive"/> (a mod slot) can be unlocked; the single equipment slot
+    /// (<see cref="Active"/>) is fixed. Active stays in the enum so old saves and assets still load.
+    /// </summary>
     public enum ModSlotKind
     {
         Active,
@@ -79,7 +83,7 @@ namespace junklite
         {
             UpgradeEffectKind.StatBonus => $"{stat} {(flat != 0 ? $"{flat:+0.##;-0.##}" : "")}{(flat != 0 && percent != 0 ? ", " : "")}{(percent != 0 ? $"{percent:+0.##;-0.##}%" : "")}",
             UpgradeEffectKind.UnlockAbility => $"Unlock {ability}",
-            _ => $"+1 {slotKind} mod slot",
+            _ => "+1 mod slot",
         };
 
         public bool IsValid(out string error)
@@ -97,6 +101,8 @@ namespace junklite
             { error = "Unknown ability."; return false; }
             else if (kind == UpgradeEffectKind.ModSlot && !Enum.IsDefined(typeof(ModSlotKind), slotKind))
             { error = "Unknown slot kind."; return false; }
+            else if (kind == UpgradeEffectKind.ModSlot && slotKind != ModSlotKind.Passive)
+            { error = "Only mod slots can be unlocked; the equipment slot is fixed at one."; return false; }
             return true;
         }
     }

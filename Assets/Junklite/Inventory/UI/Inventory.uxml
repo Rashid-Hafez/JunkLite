@@ -71,8 +71,8 @@
       <ui:VisualElement name="filter" class="filter">
         <ui:VisualElement name="filter-glide" class="filter__glide" picking-mode="Ignore" />
         <ui:Button name="filter-all" class="plain-button filter__button filter__button--active" text="ALL" />
-        <ui:Button name="filter-active" class="plain-button filter__button" text="ACTIVE" />
-        <ui:Button name="filter-passive" class="plain-button filter__button" text="PASSIVE" />
+        <ui:Button name="filter-active" class="plain-button filter__button" text="EQUIPMENT" />
+        <ui:Button name="filter-passive" class="plain-button filter__button" text="MODS" />
       </ui:VisualElement>
       <ui:VisualElement name="grid" class="grid" />
       <ui:VisualElement name="legend" class="legend" picking-mode="Ignore">

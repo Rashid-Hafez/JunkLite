@@ -509,8 +509,7 @@ namespace junklite
             if (manager == null)
                 return "Mod manager is unavailable";
 
-            while (manager.UnlockedActiveSlots < manager.MaxActiveSlots)
-                manager.UnlockActiveSlot();
+            // The equipment slot is always unlocked; only mod slots grow.
             while (manager.UnlockedPassiveSlots < manager.MaxPassiveSlots)
                 manager.UnlockPassiveSlot();
 

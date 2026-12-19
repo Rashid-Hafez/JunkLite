@@ -141,14 +141,11 @@ namespace junklite
                 Node("dash.afterburner", "Afterburner", "Dash cooldown reduced by 30%.", UpgradeBranch.Dash, 2,
                     new[] { UpgradeEffect.Stat(PlayerStat.DashCooldown, percent: -30f) }, "dash.strike"),
 
-                Node("mods.slot1", "Mod Slot I", "Unlock a second active mod slot.", UpgradeBranch.Mods, 1,
-                    new[] { UpgradeEffect.Slot(ModSlotKind.Active) }),
-                Node("mods.slot2", "Mod Slot II", "Unlock a second passive mod slot.", UpgradeBranch.Mods, 2,
+                // CMA: the player starts with 2 mod slots; these unlock the 3rd and 4th. Equipment has one fixed slot.
+                Node("mods.slot1", "Mod Slot I", "Unlock a third mod slot.", UpgradeBranch.Mods, 1,
+                    new[] { UpgradeEffect.Slot(ModSlotKind.Passive) }),
+                Node("mods.slot2", "Mod Slot II", "Unlock a fourth mod slot.", UpgradeBranch.Mods, 2,
                     new[] { UpgradeEffect.Slot(ModSlotKind.Passive) }, "mods.slot1"),
-                Node("mods.slot3", "Mod Slot III", "Unlock a third active mod slot.", UpgradeBranch.Mods, 3,
-                    new[] { UpgradeEffect.Slot(ModSlotKind.Active) }, "mods.slot2"),
-                Node("mods.slot4", "Mod Slot IV", "Unlock a fourth active mod slot.", UpgradeBranch.Mods, 4,
-                    new[] { UpgradeEffect.Slot(ModSlotKind.Active) }, "mods.slot3"),
             };
         }
 

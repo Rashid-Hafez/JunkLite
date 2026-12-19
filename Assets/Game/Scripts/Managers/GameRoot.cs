@@ -51,6 +51,7 @@ namespace junklite
 
             PlayerProgression.Ensure(transform);
             PlayerUpgrades.Ensure(transform);
+            XpOrbSystem.Ensure(transform);
 
             EnsureGameplayUIRoot();
             RefreshEventSystem();

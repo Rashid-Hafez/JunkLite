@@ -16,8 +16,8 @@ namespace Junklite.HUD
     }
 
     /// <summary>
-    /// The mod bar (HUD/mods, bare in the chosen design): the four active slots, Z X C V on keyboard or hold L2 +
-    /// square, triangle, circle, cross on a pad, and the two passive slots. The loadout comes from the scene's
+    /// The mod bar (HUD/mods, bare in the chosen design): the CMA equipment slot (Mod 1: Z on keyboard, hold L2 +
+    /// square on a pad), a divider, then the four mod slots. The loadout comes from the scene's
     /// <see cref="ModInventory"/>, so equipping in the inventory screen changes the bar.
     /// Using a mod drops its button and flashes it cyan, then the slot cools down (a shade drains and the seconds
     /// count, in game time) and flashes cyan when it's ready again. A press that does nothing (mod state off,
@@ -30,8 +30,9 @@ namespace Junklite.HUD
     [RequireComponent(typeof(UIDocument))]
     public class HudModBar : MonoBehaviour
     {
-        const int ActiveSlots = 4;
-        const int PassiveSlots = 2;
+        // CMA: one equipment slot (its key prompt), a divider, then four mod slots.
+        const int ActiveSlots = 1;
+        const int PassiveSlots = 4;
 
         [Tooltip("Where the loadout comes from. Found in the scene if left empty.")]
         [SerializeField] ModInventory inventory;
@@ -51,7 +52,7 @@ namespace Junklite.HUD
         [Tooltip("Cooldowns run this many times faster. For reviewing; 1 in the game.")]
         [Min(0.1f)] [SerializeField] float cooldownSpeed = 1f;
 
-        [Tooltip("Passes the slot used: 0 to 3 for Z X C V.")]
+        [Tooltip("Passes the slot used: 0 is the equipment slot.")]
         [SerializeField] UnityEvent<int> onModUsed = new UnityEvent<int>();
 
         [SerializeField] UnityEvent<bool> onModStateChanged = new UnityEvent<bool>();
@@ -265,7 +266,7 @@ namespace Junklite.HUD
 
             if (passive)
             {
-                Text(el, "slot__tag", "PSV");
+                Text(el, "slot__tag", "MOD");
             }
             else
             {
@@ -281,7 +282,7 @@ namespace Junklite.HUD
 
         // ---------- public calls ----------
 
-        /// <summary>Uses the mod in a slot (0 to 3 for Z X C V), or refuses the press and says why.</summary>
+        /// <summary>Uses the equipment (slot 0), or refuses the press and says why.</summary>
         public ModPressResult Press(int index)
         {
             if (_root == null || index < 0 || index >= ActiveSlots) return ModPressResult.Empty;
@@ -437,7 +438,7 @@ namespace Junklite.HUD
 
         // ---------- game-driven calls (Game Driven on) ----------
 
-        /// <summary>What's in a slot: 0 to 3 are the active slots (Z X C V), 4 and 5 the passive ones. A change plays the equip glitch.</summary>
+        /// <summary>What's in a slot: 0 is the equipment slot, 1 to 4 the mod slots. A change plays the equip glitch.</summary>
         public void ShowSlot(int index, ModDefinition mod, bool animate = true)
         {
             if (index < 0 || index >= _gameLoadout.Length || _gameLoadout[index] == mod) return;
@@ -563,7 +564,7 @@ namespace Junklite.HUD
             slot.Element.EnableInClassList("slot--worn", cells > 0 && usesLeft == 1);
         }
 
-        // 0 to 3 are the active slots, 4 and 5 the passive ones
+        // 0 is the equipment slot, 1 to 4 the mod slots
         Slot SlotAt(int index)
         {
             if (_root == null || index < 0) return null;
@@ -579,10 +580,7 @@ namespace Junklite.HUD
             switch (action)
             {
                 case HudAction.ModState: ToggleModState(); break;
-                case HudAction.Slot0: Press(0); break;
-                case HudAction.Slot1: Press(1); break;
-                case HudAction.Slot2: Press(2); break;
-                case HudAction.Slot3: Press(3); break;
+                case HudAction.Slot0: Press(0); break; // CMA: only the equipment slot is pressed; mods are always on
             }
         }
 

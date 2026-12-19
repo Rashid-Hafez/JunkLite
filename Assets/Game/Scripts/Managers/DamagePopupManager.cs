@@ -142,9 +142,23 @@ namespace junklite
         public void SpawnExperiencePopup(Vector3 position, long amount, PlayerProgressionConfig config)
         {
             if (amount <= 0 || config == null || !config.showXpPopups) return;
+            // One XP label at a time: gains that land while it is showing (XP orbs, multi-kills) re-pop it
+            // with the running total instead of stacking new labels on the same spot.
+            if (liveExperiencePopup != null && liveExperiencePopup.gameObject.activeSelf)
+            {
+                liveExperienceTotal += amount;
+                liveExperiencePopup.BumpExperience(liveExperienceTotal, config);
+                return;
+            }
             DamagePopup popup = PreparePopup(position, config.xpPopupOffset, config.xpPopupHorizontalSpread);
-            if (popup != null) popup.SetupExperience(amount, config);
+            if (popup == null) return;
+            liveExperiencePopup = popup;
+            liveExperienceTotal = amount;
+            popup.SetupExperience(amount, config);
         }
+
+        private DamagePopup liveExperiencePopup;
+        private long liveExperienceTotal;
 
         private DamagePopup PreparePopup(Vector3 position, Vector2 offset, float spread)
         {
@@ -178,6 +192,7 @@ namespace junklite
         public void ReturnPopup(DamagePopup popup)
         {
             if (popup == null || !popup.gameObject.activeSelf) return;
+            if (popup == liveExperiencePopup) liveExperiencePopup = null;
             popup.gameObject.SetActive(false);
             popup.transform.SetParent(poolRoot, false);
             pool.Enqueue(popup);

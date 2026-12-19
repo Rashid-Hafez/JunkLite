@@ -56,8 +56,9 @@ namespace junklite.Editor
             try
             {
                 var manager = new SerializedObject(root.GetComponent<ModManager>());
-                manager.FindProperty("maxActiveSlots").intValue = 4;
-                manager.FindProperty("unlockedActiveSlots").intValue = 1;
+                // CMA: one fixed equipment slot (code constant); 2 mod slots at start, up to 4.
+                manager.FindProperty("maxPassiveSlots").intValue = 4;
+                manager.FindProperty("unlockedPassiveSlots").intValue = 2;
                 manager.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }

@@ -19,6 +19,7 @@ namespace junklite.Tests
         public void ModBreaksAtZeroDurabilityAndCannotBeEquippedAgain()
         {
             var mod = Own(ScriptableObject.CreateInstance<EnergyWaveMod>());
+            mod.infiniteDurability = false; // equipment defaults to infinite now
             mod.maxDurability = 10f;
             mod.durabilityPerUse = 5f;
             var instance = new ModInstance(mod);
@@ -31,11 +32,11 @@ namespace junklite.Tests
             var manager = root.AddComponent<ModManager>();
             typeof(ModManager).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .Invoke(manager, null);
-            manager.ApplyUnlockedSlots(1, 0);
+            manager.ApplyUnlockedSlots(0);
 
-            Assert.That(manager.EquipModAt(instance, true, 1), Is.False, "a broken mod never enters a slot");
+            Assert.That(manager.EquipModAt(instance, true, 0), Is.False, "a broken mod never enters a slot");
             Assert.That(manager.EquipModAny(instance), Is.False, "a broken mod never auto-equips");
-            Assert.That(manager.GetActiveMod(1), Is.Null);
+            Assert.That(manager.GetActiveMod(0), Is.Null);
         }
 
         private T Own<T>(T value) where T : Object { owned.Add(value); return value; }

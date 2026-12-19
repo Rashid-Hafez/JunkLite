@@ -46,6 +46,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Junklite.Inventory::Junklite.Inventory.ModInventory
   capacity: 30
   stored:
+  - {fileID: 11400000, guid: 16137d4b6d89300478d5937084ce913a, type: 2}
+  - {fileID: 11400000, guid: cecce7ac4ea72c143b3afb849b0c7803, type: 2}
+  - {fileID: 11400000, guid: 102789f238201a64fbb56a0dcdd3a066, type: 2}
   - {fileID: 11400000, guid: 302c585353923cf43b25ed4d3a421c40, type: 2}
   - {fileID: 11400000, guid: dfec7fe44b0d5514ea999f5fa2b6bdf0, type: 2}
   - {fileID: 11400000, guid: ab49264f3b5f18f408552bf0f0621ec6, type: 2}
@@ -62,8 +65,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f551f51b3fb2670418ee94eb0e09b0a0, type: 2}
   equipped:
   - {fileID: 0}
-  - {fileID: 11400000, guid: 16137d4b6d89300478d5937084ce913a, type: 2}
-  - {fileID: 11400000, guid: cecce7ac4ea72c143b3afb849b0c7803, type: 2}
-  - {fileID: 11400000, guid: 102789f238201a64fbb56a0dcdd3a066, type: 2}
   - {fileID: 11400000, guid: 1f0e6da5f7c0c824f92d8e61308d44ed, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
   - {fileID: 0}

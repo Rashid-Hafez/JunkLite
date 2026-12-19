@@ -934,6 +934,12 @@ namespace junklite
                 return false;
             }
 
+            // The rig can't swap while an override plays, so show the side she faces now first.
+            // The empty clip ends a running override (its Interrupt fires) so the swap is allowed.
+            if (forceOverrideActive) skeletonAnimation.AnimationState.SetEmptyAnimation(locomotionTrack, 0f);
+            SyncSkeletonToFacing();
+            ShowSideRigIfMissing(animationName);
+
             if (!HasAnimation(animationName))
             {
                 onComplete?.Invoke();

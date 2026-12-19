@@ -3,13 +3,17 @@ using UnityEngine;
 namespace junklite
 {
     /// <summary>
-    /// Base class for active mods. Requires manual activation via dedicated input combo.
+    /// Base class for CMA equipment (the old "active mods"): one dedicated slot, fired by the Mod 1 input.
     /// Builds charges on enemy hits, activates when ready.
     /// 
     /// Subclasses override ExecuteAbility(); cooldown is handled automatically by TryActivate().
     /// </summary>
     public abstract class ActiveModData : ModData
     {
+        [Header("Equipment")]
+        [Tooltip("Equipment never loses durability and never breaks. The durability fields below are then ignored.")]
+        public bool infiniteDurability = true;
+
         [Header("Activation")]
         [Tooltip("Number of hits required before mod can be activated (0 = no charges needed)")]
         public int chargesRequired = 0;

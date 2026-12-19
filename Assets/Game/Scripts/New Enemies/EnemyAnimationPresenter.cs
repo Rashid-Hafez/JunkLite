@@ -28,12 +28,6 @@ namespace junklite
         /// </summary>
         public virtual void SetLocomotionSpeed01(float speed01) { }
 
-        /// <summary>
-        /// A quick body shove (contact push): the attack clip as a one-shot over whatever plays,
-        /// fitted to <paramref name="gameplayDuration"/>, then the current clip shows again.
-        /// </summary>
-        public virtual void PlayShove(float gameplayDuration) { }
-
         /// <summary>Attack warning on the body (e.g. visor flashing red) until the hit, <paramref name="secondsToHit"/> away.</summary>
         public virtual void PlayAttackTell(float secondsToHit) { }
 

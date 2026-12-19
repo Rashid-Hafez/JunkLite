@@ -1106,21 +1106,6 @@ namespace junklite
             FitActionToGameplayDuration(entry, gameplayDuration);
         }
 
-        // Above every state clip (track 0), so locomotion keeps running underneath and shows again after.
-        private const int ShoveTrack = 3;
-
-        public override void PlayShove(float gameplayDuration)
-        {
-            if (isDead || skeletonAnimation == null || string.IsNullOrEmpty(attack)) return;
-
-            var state = skeletonAnimation.AnimationState;
-            var entry = state.SetAnimation(ShoveTrack, attack, false);
-            if (entry == null) return;
-            entry.MixDuration = 0f;
-            FitActionToGameplayDuration(entry, gameplayDuration);
-            state.AddEmptyAnimation(ShoveTrack, 0.08f, 0f);
-        }
-
         private static void FitActionToGameplayDuration(TrackEntry entry, float gameplayDuration)
         {
             if (entry?.Animation == null || entry.Animation.Duration <= 0f || gameplayDuration <= 0f)
@@ -1135,7 +1120,6 @@ namespace junklite
             isDead = true;
 
             var state = skeletonAnimation.AnimationState;
-            state.ClearTrack(ShoveTrack);
 
             // Killed while on the knockdown fall (lying or rising): it is already the
             // death clip, so just let it run forward to the end from where it is.

@@ -99,9 +99,7 @@ namespace junklite
             }
             if (mods != null)
             {
-                int extraActive = Upgrades != null ? Upgrades.ExtraModSlots(ModSlotKind.Active) : 0;
-                int extraPassive = Upgrades != null ? Upgrades.ExtraModSlots(ModSlotKind.Passive) : 0;
-                mods.ApplyUnlockedSlots(extraActive, extraPassive);
+                mods.ApplyUnlockedSlots(Upgrades != null ? Upgrades.ExtraModSlots(ModSlotKind.Passive) : 0);
             }
             Refreshed?.Invoke();
         }

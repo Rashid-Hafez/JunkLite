@@ -5210,6 +5210,7 @@ MonoBehaviour:
   normalAmount: 1
   isSpine: 1
   flashColor: {r: 1, g: 1, b: 1, a: 1}
+  overlayIntensity: 2
 --- !u!82 &5797087784591584072
 AudioSource:
   m_ObjectHideFlags: 0
@@ -5637,7 +5638,7 @@ MeshRenderer:
   m_DynamicOccludee: 0
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 0
+  m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
@@ -5646,7 +5647,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 3
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 85a0f61b8f9884a4aa09231c7d3ee77e, type: 2}

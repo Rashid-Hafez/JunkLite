@@ -25,15 +25,6 @@ namespace junklite.Tests
         // ----- Turn clip guard -----
 
         [Test]
-        public void BodiesPushOnlyAFullSpeedOrLongRun()
-        {
-            Assert.That(EnemyContactDamage.ShouldPush(10f, 10f, 0f, 0.95f, 1.5f), Is.True, "full speed");
-            Assert.That(EnemyContactDamage.ShouldPush(5f, 10f, 1.5f, 0.95f, 1.5f), Is.True, "long run");
-            Assert.That(EnemyContactDamage.ShouldPush(5f, 10f, 1f, 0.95f, 1.5f), Is.False, "slow, short");
-            Assert.That(EnemyContactDamage.ShouldPush(0f, 10f, 3f, 0.95f, 1.5f), Is.False, "not moving in");
-        }
-
-        [Test]
         public void AReversalSlidesAfterALongRunOrFromHighSpeed()
         {
             Assert.That(Character2D5Controller.ShouldTurnSlide(0.2f, 10f, 0.5f, 12f), Is.False);

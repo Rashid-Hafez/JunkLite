@@ -66,7 +66,8 @@ Producers (weapons, hazards, mods, status effects) build a `DamageRequest` and s
 **Weapons are permanent arm upgrades, not items.**
 There is no combat mode, no weapon slots and no durability. `PlayerArmament` owns the one current `WeaponData` (fists by default, blades after the `WeaponUpgradePickup`), its authored held visual and the `WeaponChanged` event; ownership persists in `PlayerUpgrades`. `WeaponManager` owns combat rules, attack input, combos, hit detection, and damage requests for `PlayerArmament.Current`. UI subscribes to `PlayerArmament`, never to slots. Mods are always live.
 
-**Mods and abilities.**
+**Mods and abilities (CMA).**
+- **CMA** is our mod system. One fixed **equipment** slot (code: `ActiveModData`, Mod 1 input, infinite durability) and up to four **mod** slots (code: `PassiveModData`, 2 at start, Mod Slot upgrades add the rest). Player-facing text says equipment and mod, never active or passive.
 - Mod ScriptableObjects are **read-only config**. Cooldowns, charges, durability, VFX refs, and flags belong on `ModInstance` (one per slot), not on the asset.
 - `ModExecutionRunner` (player-owned) starts each activation with a `ModExecutionContext`. That context owns cancellation callbacks and lock scopes.
 - Lifecycle: `OnInstalled` and `OnRemoved` mean slot ownership. `OnCombatModeEntered` and `OnCombatModeExited` mean temporary availability. Do not mix them up.

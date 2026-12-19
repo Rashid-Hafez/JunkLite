@@ -55,11 +55,11 @@ namespace Junklite.Inventory.Tests
             var mod = StoredMod(ModType.Active);
             simulate.Click(Tile(mod));
             Assert.That(_screen.PickedMod, Is.EqualTo(mod));
-            Assert.That(Q("slot-z").ClassListContains("socket--target"), Is.True);
+            Assert.That(Q("slot-equipment").ClassListContains("socket--target"), Is.True);
 
-            simulate.Click(Q("slot-z"));
+            simulate.Click(Q("slot-equipment"));
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.EqualTo(mod));
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.EqualTo(mod));
             Assert.That(_screen.PickedMod, Is.Null);
         }
 
@@ -69,7 +69,7 @@ namespace Junklite.Inventory.Tests
             var mod = StoredMod(ModType.Active);
             simulate.DoubleClick(Tile(mod));
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.EqualTo(mod), "Z is the free active slot in the starting build.");
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.EqualTo(mod), "The equipment slot is free in the starting build.");
         }
 
         [UnityTest]
@@ -84,10 +84,10 @@ namespace Junklite.Inventory.Tests
         [UnityTest]
         public IEnumerator DragSlotOntoStorage_UnequipsIt()
         {
-            var mod = _inventory.GetEquipped(ModSlot.X);
-            simulate.DragAndDrop(Q("slot-x").worldBound.center, Q("grid").worldBound.center);
+            var mod = _inventory.GetEquipped(ModSlot.Passive1);
+            simulate.DragAndDrop(Q("slot-passive1").worldBound.center, Q("grid").worldBound.center);
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.X), Is.Null);
+            Assert.That(_inventory.GetEquipped(ModSlot.Passive1), Is.Null);
             CollectionAssert.Contains(_inventory.Stored, mod);
         }
 
@@ -96,11 +96,11 @@ namespace Junklite.Inventory.Tests
         {
             var mod = StoredMod(ModType.Passive);
             simulate.Click(Tile(mod));
-            simulate.Click(Q("slot-z"));
+            simulate.Click(Q("slot-equipment"));
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.Null);
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.Null);
             Assert.That(Q("callout").ClassListContains("callout--warn"), Is.True);
-            StringAssert.Contains("NEEDS A PASSIVE SLOT", _screen.CalloutText);
+            StringAssert.Contains("NEEDS A MOD SLOT", _screen.CalloutText);
         }
 
         [UnityTest]
@@ -113,18 +113,18 @@ namespace Junklite.Inventory.Tests
 
             simulate.KeyPress(KeyCode.Z);
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.EqualTo(mod));
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.EqualTo(mod));
         }
 
         [UnityTest]
         public IEnumerator DeleteKey_SendsSlotModBackToStorage()
         {
-            var mod = _inventory.GetEquipped(ModSlot.C);
-            simulate.MouseMove(Q("slot-c"));
+            var mod = _inventory.GetEquipped(ModSlot.Passive1);
+            simulate.MouseMove(Q("slot-passive1"));
             yield return null;
             simulate.KeyPress(KeyCode.Delete);
             yield return null;
-            Assert.That(_inventory.GetEquipped(ModSlot.C), Is.Null);
+            Assert.That(_inventory.GetEquipped(ModSlot.Passive1), Is.Null);
             CollectionAssert.Contains(_inventory.Stored, mod);
         }
 

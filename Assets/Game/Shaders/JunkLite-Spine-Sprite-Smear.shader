@@ -63,6 +63,8 @@ Shader "JunkLite/Spine/Sprite Smear"
 		_SmearNoiseAmount("Smear Noise Amount", Range(0, 1)) = 0.6
 		_SmearJitter("Smear Edge Jitter", Range(0, 1)) = 0.35
 		_SmearEdgeWidth("Smear Edge Width (outer band)", Range(0.02, 1)) = 0.15
+		[NoScaleOffset] _SmearMask("Smear Paint Mask (white = may smear)", 2D) = "white" {}
+		_SmearMaskOnly("Smear Mask Only (ignore Edge Width)", Range(0, 1)) = 0.0
 		[HDR] _SmearTint("Smear Tail Tint", Color) = (1,1,1,1)
 		_SmearTintAmount("Smear Tail Tint Amount", Range(0, 1)) = 0.0
 	}

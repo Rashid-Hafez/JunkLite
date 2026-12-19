@@ -66,64 +66,66 @@ namespace Junklite.Inventory.Tests
             _inventory.Add(_dash);
             _inventory.Add(_strike);
             _inventory.Add(_blink);
-            _inventory.Equip(_dash, ModSlot.Z);
+            _inventory.Equip(_dash, ModSlot.Equipment);
 
-            Assert.That(_inventory.Equip(_blink, ModSlot.Z), Is.EqualTo(EquipResult.Equipped));
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.EqualTo(_blink));
+            Assert.That(_inventory.Equip(_blink, ModSlot.Equipment), Is.EqualTo(EquipResult.Equipped));
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.EqualTo(_blink));
             CollectionAssert.AreEqual(new[] { _strike, _dash }, _inventory.Stored);
         }
 
         [Test]
         public void Equip_BetweenSlots_Swaps()
         {
-            _inventory.Add(_dash);
-            _inventory.Add(_blink);
-            _inventory.Equip(_dash, ModSlot.Z);
-            _inventory.Equip(_blink, ModSlot.X);
+            _inventory.Add(_metal);
+            _inventory.Add(_pogo);
+            _inventory.Equip(_metal, ModSlot.Passive1);
+            _inventory.Equip(_pogo, ModSlot.Passive2);
 
-            _inventory.Equip(_dash, ModSlot.X);
-            Assert.That(_inventory.GetEquipped(ModSlot.X), Is.EqualTo(_dash));
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.EqualTo(_blink));
+            _inventory.Equip(_metal, ModSlot.Passive2);
+            Assert.That(_inventory.GetEquipped(ModSlot.Passive2), Is.EqualTo(_metal));
+            Assert.That(_inventory.GetEquipped(ModSlot.Passive1), Is.EqualTo(_pogo));
         }
 
         [Test]
         public void Equip_IntoTheWrongKindOfSlot_IsRefused()
         {
             _inventory.Add(_metal);
-            Assert.That(_inventory.Equip(_metal, ModSlot.Z), Is.EqualTo(EquipResult.WrongSlotType));
-            Assert.That(_inventory.GetEquipped(ModSlot.Z), Is.Null);
-            CollectionAssert.AreEqual(new[] { _metal }, _inventory.Stored);
+            _inventory.Add(_dash);
+            Assert.That(_inventory.Equip(_metal, ModSlot.Equipment), Is.EqualTo(EquipResult.WrongSlotType));
+            Assert.That(_inventory.Equip(_dash, ModSlot.Passive1), Is.EqualTo(EquipResult.WrongSlotType), "equipment never goes in a mod slot");
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.Null);
+            CollectionAssert.AreEqual(new[] { _metal, _dash }, _inventory.Stored);
         }
 
         [Test]
         public void Equip_AModCasDoesNotOwn_IsRefused()
         {
-            Assert.That(_inventory.Equip(_strike, ModSlot.Z), Is.EqualTo(EquipResult.NotInInventory));
+            Assert.That(_inventory.Equip(_strike, ModSlot.Equipment), Is.EqualTo(EquipResult.NotInInventory));
         }
 
         [Test]
         public void Equip_WithoutASlot_UsesTheFirstEmptyOne()
         {
-            _inventory.Add(_dash);
-            _inventory.Add(_blink);
-            _inventory.Equip(_dash, ModSlot.Z);
+            _inventory.Add(_metal);
+            _inventory.Add(_pogo);
+            _inventory.Equip(_metal, ModSlot.Passive1);
 
-            _inventory.Equip(_blink);
-            Assert.That(_inventory.GetEquipped(ModSlot.X), Is.EqualTo(_blink));
+            _inventory.Equip(_pogo);
+            Assert.That(_inventory.GetEquipped(ModSlot.Passive2), Is.EqualTo(_pogo));
         }
 
         [Test]
         public void Unequip_ReturnsModToStorage_UnlessStorageIsFull()
         {
             _inventory.Add(_strike);
-            _inventory.Equip(_strike, ModSlot.V);
-            Assert.That(_inventory.Unequip(ModSlot.V), Is.True);
+            _inventory.Equip(_strike, ModSlot.Equipment);
+            Assert.That(_inventory.Unequip(ModSlot.Equipment), Is.True);
             CollectionAssert.AreEqual(new[] { _strike }, _inventory.Stored);
 
-            _inventory.Equip(_strike, ModSlot.V);
+            _inventory.Equip(_strike, ModSlot.Equipment);
             foreach (var mod in new[] { _dash, _blink, _metal, _pogo }) _inventory.Add(mod);
-            Assert.That(_inventory.Unequip(ModSlot.V), Is.False);
-            Assert.That(_inventory.GetEquipped(ModSlot.V), Is.EqualTo(_strike));
+            Assert.That(_inventory.Unequip(ModSlot.Equipment), Is.False);
+            Assert.That(_inventory.GetEquipped(ModSlot.Equipment), Is.EqualTo(_strike));
         }
 
         [Test]

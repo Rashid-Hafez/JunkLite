@@ -561,10 +561,8 @@ namespace junklite
                 inputManager.InteractAllowed = () => CanInteract;
 
                 
+                // CMA: one equipment slot, fired by Mod 1. Mod 2-4 inputs are unused.
                 inputManager.OnModActivate1 += HandleModActivate1;
-                inputManager.OnModActivate2 += HandleModActivate2;
-                inputManager.OnModActivate3 += HandleModActivate3;
-                inputManager.OnModActivate4 += HandleModActivate4;
             }
 
             if (Controller != null)
@@ -603,9 +601,6 @@ namespace junklite
 
                 // TODO: Unwire when added to GameInputManager
                 inputManager.OnModActivate1 -= HandleModActivate1;
-                inputManager.OnModActivate2 -= HandleModActivate2;
-                inputManager.OnModActivate3 -= HandleModActivate3;
-                inputManager.OnModActivate4 -= HandleModActivate4;
             }
 
             if (Controller != null)
@@ -875,9 +870,6 @@ namespace junklite
         }
 
         void HandleModActivate1() => _modManager?.TryActivateMod(0);
-        void HandleModActivate2() => _modManager?.TryActivateMod(1);
-        void HandleModActivate3() => _modManager?.TryActivateMod(2);
-        void HandleModActivate4() => _modManager?.TryActivateMod(3);
 
 
         public void RequestCameraFollow(bool follow)
@@ -1062,8 +1054,8 @@ namespace junklite
         }
 
         /// <summary>
-        /// Body-contact shove (<see cref="EnemyContactDamage"/>): sets her lane speed away from
-        /// the body instead of adding to it, so running into the enemy can't cancel it, and
+        /// Shove from an enemy (the Brute's roar): sets her lane speed away from the source
+        /// instead of adding to it, so running into the enemy can't cancel it, and
         /// stuns her for lockSeconds so input can't either. Runs with or without damage.
         /// </summary>
         public void ApplyBodyShove(Vector3 direction, Vector2 force, float lockSeconds, GameObject source)
@@ -1074,18 +1066,6 @@ namespace junklite
             if (lockSeconds > 0f)
                 statusEffects?.ApplyHitstun(lockSeconds, source);
             controller.ApplyExternalShove(direction, force);
-        }
-
-        /// <summary>
-        /// Body push (<see cref="EnemyContactDamage"/>): moves her back and holds off her input
-        /// for holdSeconds, with no stun, no Hurt clip and no damage.
-        /// </summary>
-        public void ApplyBodyPush(Vector3 direction, Vector2 force, float holdSeconds)
-        {
-            if (!IsAlive || IsGrabbed || controller == null)
-                return;
-
-            controller.ApplyExternalShove(direction, force, holdSeconds);
         }
 
         /// <summary>

@@ -152,8 +152,8 @@ namespace junklite.Tests
             upgrades.GetStatBonus(PlayerStat.DashCooldown, out _, out percent);
             Assert.That(percent, Is.EqualTo(-30f));
             Assert.That(upgrades.HasAbility(PlayerAbility.DashStrike), Is.True);
-            Assert.That(upgrades.ExtraModSlots(ModSlotKind.Active), Is.EqualTo(1));
-            Assert.That(upgrades.ExtraModSlots(ModSlotKind.Passive), Is.EqualTo(1));
+            Assert.That(upgrades.ExtraModSlots(ModSlotKind.Active), Is.Zero, "the equipment slot is fixed");
+            Assert.That(upgrades.ExtraModSlots(ModSlotKind.Passive), Is.EqualTo(2));
 
             upgrades.ResetUpgrades();
             Assert.That(upgrades.HasAbility(PlayerAbility.DashStrike), Is.False);
@@ -180,7 +180,7 @@ namespace junklite.Tests
             Assert.That(runtime.Armor, Is.EqualTo(5));
             Assert.That(runtime.ScaleDamage(100), Is.EqualTo(100));
             Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(1));
-            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(1));
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(2));
 
             upgrades.AddBonusPoints(10);
             upgrades.GrantWeapon(blades);
@@ -194,9 +194,10 @@ namespace junklite.Tests
             Assert.That(upgrades.TryPurchase(Node("blades.honed")), Is.True);
             Assert.That(runtime.ScaleDamage(100), Is.EqualTo(120).Within(0.001f));
             Assert.That(upgrades.TryPurchase(Node("mods.slot1")), Is.True);
-            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(2));
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(3));
             Assert.That(upgrades.TryPurchase(Node("mods.slot2")), Is.True);
-            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(2));
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(4));
+            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(1));
             Assert.That(runtime.Multiplier(PlayerStat.JumpForce), Is.EqualTo(1f));
             Assert.That(upgrades.TryPurchase(Node("jump.spring")), Is.True);
             Assert.That(runtime.Multiplier(PlayerStat.JumpForce), Is.EqualTo(1.15f).Within(0.001f));

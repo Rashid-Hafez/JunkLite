@@ -17,7 +17,7 @@ namespace Junklite.Inventory
     /// <summary>
     /// Draws a <see cref="ModInventory"/> as the inventory screen and lets the player rearrange it.
     /// Mouse: click a mod then a slot, drag between storage and slots, double-click to equip.
-    /// Keyboard: arrows to move, Enter to equip, Z X C V to equip into that slot, Delete to unequip,
+    /// Keyboard: arrows to move, Enter to equip, Z to equip into the equipment slot, Delete to unequip,
     /// Esc to drop a picked-up mod.
     /// Gamepad (JunkLite, driven by UIToolkitGamepadInput): A picks up a mod and jumps to a slot, A on a
     /// slot places it (or picks up that slot's mod to move it), X quick-equips / unequips, B drops it.
@@ -34,7 +34,8 @@ namespace Junklite.Inventory
         const string HiddenClass = "inventory--hidden";
         const string DimmedClass = "inventory--dimmed";
 
-        static readonly string[] SlotClasses = { "socket--z", "socket--x", "socket--c", "socket--v", "socket--passive1", "socket--passive2" };
+        // In ModSlot order. The equipment socket sits apart from the four mod sockets (positions in Inventory.uss).
+        static readonly string[] SlotClasses = { "socket--equipment", "socket--passive1", "socket--passive2", "socket--passive3", "socket--passive4" };
 
         static readonly Color[] RarityColors =
         {
@@ -347,7 +348,7 @@ namespace Junklite.Inventory
         {
             _picked = mod;
             MarkPicked();
-            ShowCallout(false, $"{mod.DisplayName.ToUpperInvariant()} PICKED UP. CHOOSE A{(mod.Type == ModType.Active ? "N ACTIVE" : " PASSIVE")} SLOT.", false);
+            ShowCallout(false, $"{mod.DisplayName.ToUpperInvariant()} PICKED UP. CHOOSE A{(mod.Type == ModType.Active ? "N EQUIPMENT" : " MOD")} SLOT.", false);
         }
 
         // Puts a picked-up mod down where it was and returns the cursor to it.
@@ -419,7 +420,7 @@ namespace Junklite.Inventory
             var target = BestSlotFor(mod);
             if (!target.HasValue)
             {
-                ShowCallout(true, $"NO UNLOCKED {(mod.Type == ModType.Active ? "ACTIVE" : "PASSIVE")} SLOT");
+                ShowCallout(true, $"NO UNLOCKED {(mod.Type == ModType.Active ? "EQUIPMENT" : "MOD")} SLOT");
                 return;
             }
             Pick(mod);
@@ -528,7 +529,7 @@ namespace Junklite.Inventory
 
                 view.Name.text = mod != null ? mod.DisplayName.ToUpperInvariant() : locked ? "LOCKED" : "EMPTY";
                 ShowNewBadge(view.NewBadge, mod);
-                view.Meta.text = locked ? "UPGRADE TO UNLOCK" : broken ? "BROKEN" : passive ? "PASSIVE" : mod != null && mod.HasCooldown ? $"{FormatSeconds(mod.Cooldown).ToUpperInvariant()} COOLDOWN" : "ACTIVE";
+                view.Meta.text = locked ? "UPGRADE TO UNLOCK" : broken ? "BROKEN" : passive ? "MOD" : mod != null && mod.HasCooldown ? $"{FormatSeconds(mod.Cooldown).ToUpperInvariant()} COOLDOWN" : "EQUIPMENT";
             }
         }
 
@@ -607,8 +608,8 @@ namespace Junklite.Inventory
             {
                 bool slot = _currentSlot.HasValue;
                 bool passive = slot && ModInventory.SlotType(_currentSlot.Value) == ModType.Passive;
-                _detail.Q<Label>("detail-empty-title").text = !slot ? "SELECT A MOD" : passive ? "EMPTY PASSIVE SLOT" : "EMPTY ACTIVE SLOT";
-                _detail.Q<Label>("detail-empty-hint").text = !slot ? (_gamepadPrompts ? "USE THE D-PAD OR LEFT STICK" : "HOVER OR USE THE ARROW KEYS") : passive ? "PASSIVE MODS GO HERE" : "ACTIVE MODS GO HERE";
+                _detail.Q<Label>("detail-empty-title").text = !slot ? "SELECT A MOD" : passive ? "EMPTY MOD SLOT" : "EMPTY EQUIPMENT SLOT";
+                _detail.Q<Label>("detail-empty-hint").text = !slot ? (_gamepadPrompts ? "USE THE D-PAD OR LEFT STICK" : "HOVER OR USE THE ARROW KEYS") : passive ? "MODS GO HERE" : "EQUIPMENT GOES HERE";
             }
             else
             {
@@ -618,7 +619,7 @@ namespace Junklite.Inventory
                 _detail.Q("detail-dot").style.backgroundColor = rarity;
                 _detail.Q<Label>("detail-rarity").text = $"{mod.Rarity.ToString().ToUpperInvariant()} · TIER {mod.Tier}";
                 _detail.Q<Label>("detail-name").text = mod.DisplayName.ToUpperInvariant();
-                _detail.Q<Label>("detail-type").text = $"{mod.TypeLabel.ToUpperInvariant()} MOD";
+                _detail.Q<Label>("detail-type").text = mod.TypeLabel.ToUpperInvariant();
                 _detail.Q<Label>("detail-cooldown").text = mod.HasCooldown ? FormatSeconds(mod.Cooldown) : "None";
                 _detail.Q<Label>("detail-damage").text = string.IsNullOrEmpty(mod.Damage) ? "None" : mod.Damage;
                 _detail.Q<Label>("detail-damage-label").text = mod.DamageOnlyWhenActive ? "DAMAGE · ACTIVE" : "DAMAGE";
@@ -653,7 +654,7 @@ namespace Junklite.Inventory
 
                 bool linked = inventory.IsEquipped(mod);
                 _detail.Q("detail-status").EnableInClassList("detail__status--linked", linked);
-                _detail.Q<Label>("detail-status-label").text = linked ? "LINKED TO A MOD SLOT" : "IN STORAGE";
+                _detail.Q<Label>("detail-status-label").text = !linked ? "IN STORAGE" : inventory.GetEquipped(ModSlot.Equipment) == mod ? "IN THE EQUIPMENT SLOT" : "LINKED TO A MOD SLOT";
             }
 
             if (!animate) return;
@@ -796,7 +797,7 @@ namespace Junklite.Inventory
         {
             var target = BestSlotFor(mod);
             if (target.HasValue) TryEquip(mod, target.Value);
-            else ShowCallout(true, $"NO UNLOCKED {(mod.Type == ModType.Active ? "ACTIVE" : "PASSIVE")} SLOT");
+            else ShowCallout(true, $"NO UNLOCKED {(mod.Type == ModType.Active ? "EQUIPMENT" : "MOD")} SLOT");
         }
 
         // The first empty unlocked slot of the mod's type, else the first unlocked one. Null if all are locked.
@@ -822,8 +823,9 @@ namespace Junklite.Inventory
             if (result == EquipResult.WrongSlotType)
             {
                 Shake(_sockets[(int)slot].Root);
-                string kind = mod.Type == ModType.Active ? "ACTIVE" : "PASSIVE";
-                ShowCallout(true, $"{mod.DisplayName.ToUpperInvariant()} IS {kind}. IT NEEDS A{(kind == "ACTIVE" ? "N" : "")} {kind} SLOT.");
+                string kind = mod.Type == ModType.Active ? "EQUIPMENT" : "A MOD";
+                string needs = mod.Type == ModType.Active ? "THE EQUIPMENT SLOT" : "A MOD SLOT";
+                ShowCallout(true, $"{mod.DisplayName.ToUpperInvariant()} IS {kind}. IT NEEDS {needs}.");
                 return;
             }
             if (result == EquipResult.SlotLocked)
@@ -1033,10 +1035,7 @@ namespace Junklite.Inventory
             if (Ignoring || Tab != InventoryTab.Inventory) return;
             switch (evt.keyCode)
             {
-                case KeyCode.Z: EquipToKey(ModSlot.Z); break;
-                case KeyCode.X: EquipToKey(ModSlot.X); break;
-                case KeyCode.C: EquipToKey(ModSlot.C); break;
-                case KeyCode.V: EquipToKey(ModSlot.V); break;
+                case KeyCode.Z: EquipToKey(ModSlot.Equipment); break;
                 case KeyCode.Delete:
                 case KeyCode.Backspace:
                     if (_currentSlot.HasValue) TryUnequip(_currentSlot.Value);

@@ -8,13 +8,14 @@ namespace junklite
     {
         #region Fields
 
-        [Header("Slot Limits")]
-        [SerializeField] private int maxActiveSlots = 4;
-        [SerializeField] private int maxPassiveSlots = 2;
+        /// <summary>CMA: the one equipment slot (the old active mods). Never more, never locked.</summary>
+        public const int EquipmentSlots = 1;
 
-        [Header("Starting Slots")]
-        [SerializeField] private int unlockedActiveSlots = 1;
-        [SerializeField] private int unlockedPassiveSlots = 1;
+        [Header("Mod Slots")]
+        [Tooltip("Most mod slots the upgrade tree can unlock.")]
+        [SerializeField] private int maxPassiveSlots = 4;
+        [Tooltip("Mod slots unlocked from the start; Mod Slot upgrade nodes add to these.")]
+        [SerializeField] private int unlockedPassiveSlots = 2;
 
         // Equipped mods
         private ModInstance[] activeSlots;
@@ -27,16 +28,15 @@ namespace junklite
 
         private bool isActive;
         private bool developerSlotOverride;
-        private int baseActiveSlots;
         private int basePassiveSlots;
 
         #endregion
 
         #region Properties
 
-        public int UnlockedActiveSlots => unlockedActiveSlots;
+        public int UnlockedActiveSlots => EquipmentSlots;
         public int UnlockedPassiveSlots => unlockedPassiveSlots;
-        public int MaxActiveSlots => maxActiveSlots;
+        public int MaxActiveSlots => EquipmentSlots;
         public int MaxPassiveSlots => maxPassiveSlots;
         public bool IsActive => isActive;
 
@@ -56,15 +56,12 @@ namespace junklite
             if (executionRunner == null)
                 executionRunner = gameObject.AddComponent<ModExecutionRunner>();
 
-            // Four input actions are supported. Correct legacy prefab/scene limits before allocation.
-            maxActiveSlots = 4;
-            activeSlots = new ModInstance[maxActiveSlots];
+            activeSlots = new ModInstance[EquipmentSlots];
+            maxPassiveSlots = Mathf.Max(0, maxPassiveSlots);
             passiveSlots = new ModInstance[maxPassiveSlots];
 
-            unlockedActiveSlots = Mathf.Clamp(unlockedActiveSlots, 0, maxActiveSlots);
             unlockedPassiveSlots = Mathf.Clamp(unlockedPassiveSlots, 0, maxPassiveSlots);
-            // The prefab's starting counts are the floor; upgrade nodes add to them.
-            baseActiveSlots = unlockedActiveSlots;
+            // The prefab's starting count is the floor; Mod Slot upgrade nodes add to it.
             basePassiveSlots = unlockedPassiveSlots;
         }
 
@@ -102,7 +99,7 @@ namespace junklite
                     mod.Data.OnCombatModeEntered(mod, playerCharacter);
             }
 
-            for (int i = 0; i < unlockedActiveSlots; i++)
+            for (int i = 0; i < EquipmentSlots; i++)
             {
                 var mod = activeSlots[i];
                 if (mod != null && !mod.IsBroken)
@@ -125,7 +122,7 @@ namespace junklite
                     mod.Data.OnCombatModeExited(mod, playerCharacter);
             }
 
-            for (int i = 0; i < unlockedActiveSlots; i++)
+            for (int i = 0; i < EquipmentSlots; i++)
             {
                 var mod = activeSlots[i];
                 if (mod != null && !mod.IsBroken)
@@ -161,7 +158,7 @@ namespace junklite
                 }
             }
 
-            for (int i = 0; i < unlockedActiveSlots; i++)
+            for (int i = 0; i < EquipmentSlots; i++)
             {
                 var mod = activeSlots[i];
                 if (mod == null || mod.IsBroken) continue;
@@ -187,7 +184,7 @@ namespace junklite
         public bool TryActivateMod(int activeSlotIndex)
         {
             if (!isActive) return false;
-            if (activeSlotIndex < 0 || activeSlotIndex >= unlockedActiveSlots) return false;
+            if (activeSlotIndex < 0 || activeSlotIndex >= EquipmentSlots) return false;
             var mod = activeSlots[activeSlotIndex];
             if (mod == null || mod.IsBroken) return false;
             if (mod.Data is not ActiveModData active) return false;
@@ -225,7 +222,7 @@ namespace junklite
             if (!isActiveSlot && !mod.IsPassive) return false;
 
             var slots = isActiveSlot ? activeSlots : passiveSlots;
-            int max = isActiveSlot ? unlockedActiveSlots : unlockedPassiveSlots;
+            int max = isActiveSlot ? EquipmentSlots : unlockedPassiveSlots;
 
             if (slotIndex < 0 || slotIndex >= max) return false;
             if (slots[slotIndex] != null) return false; // slot occupied
@@ -249,7 +246,7 @@ namespace junklite
 
             if (mod.IsActive)
             {
-                for (int i = 0; i < unlockedActiveSlots; i++)
+                for (int i = 0; i < EquipmentSlots; i++)
                 {
                     if (activeSlots[i] == null)
                         return EquipModAt(mod, true, i);
@@ -275,7 +272,7 @@ namespace junklite
         public ModInstance UnequipMod(bool isActiveSlot, int slotIndex)
         {
             var slots = isActiveSlot ? activeSlots : passiveSlots;
-            int max = isActiveSlot ? unlockedActiveSlots : unlockedPassiveSlots;
+            int max = isActiveSlot ? EquipmentSlots : unlockedPassiveSlots;
 
             if (slotIndex < 0 || slotIndex >= max) return null;
 
@@ -313,7 +310,7 @@ namespace junklite
         public void SwapSlots(bool isActive, int indexA, int indexB)
         {
             var slots = isActive ? activeSlots : passiveSlots;
-            int max = isActive ? unlockedActiveSlots : unlockedPassiveSlots;
+            int max = isActive ? EquipmentSlots : unlockedPassiveSlots;
 
             if (indexA < 0 || indexA >= max) return;
             if (indexB < 0 || indexB >= max) return;
@@ -322,39 +319,29 @@ namespace junklite
             OnModSlotsChanged?.Invoke();
         }
 
-        /// <summary>Developer override: unlock one more active slot regardless of upgrades.</summary>
-        public void UnlockActiveSlot()
-        {
-            developerSlotOverride = true;
-            if (unlockedActiveSlots < maxActiveSlots)
-                SetUnlockedCounts(unlockedActiveSlots + 1, unlockedPassiveSlots);
-        }
-
-        /// <summary>Developer override: unlock one more passive slot regardless of upgrades.</summary>
+        /// <summary>Developer override: unlock one more mod slot regardless of upgrades.</summary>
         public void UnlockPassiveSlot()
         {
             developerSlotOverride = true;
             if (unlockedPassiveSlots < maxPassiveSlots)
-                SetUnlockedCounts(unlockedActiveSlots, unlockedPassiveSlots + 1);
+                SetUnlockedPassiveCount(unlockedPassiveSlots + 1);
         }
 
         /// <summary>
-        /// Unlocked slots = the prefab's starting slots plus the extra slots bought in the upgrade tree.
-        /// Called by <see cref="PlayerRuntimeStats"/> on every upgrade change. Installed items in slots that
-        /// become locked are retained but suspended.
+        /// Unlocked mod slots = the prefab's starting slots plus the Mod Slot nodes bought in the upgrade tree.
+        /// Called by <see cref="PlayerRuntimeStats"/> on every upgrade change. Mods in slots that become locked
+        /// are retained but suspended. The equipment slot is never locked and never grows.
         /// </summary>
-        public void ApplyUnlockedSlots(int extraActive, int extraPassive)
+        public void ApplyUnlockedSlots(int extraModSlots)
         {
-            if (developerSlotOverride || activeSlots == null) return;
-            SetUnlockedCounts(baseActiveSlots + Mathf.Max(0, extraActive), basePassiveSlots + Mathf.Max(0, extraPassive));
+            if (developerSlotOverride || passiveSlots == null) return;
+            SetUnlockedPassiveCount(basePassiveSlots + Mathf.Max(0, extraModSlots));
         }
 
-        private void SetUnlockedCounts(int active, int passive)
+        private void SetUnlockedPassiveCount(int passive)
         {
-            active = Mathf.Clamp(active, 0, maxActiveSlots);
             passive = Mathf.Clamp(passive, 0, maxPassiveSlots);
-            if (active == unlockedActiveSlots && passive == unlockedPassiveSlots) return;
-            ResizeUnlocked(activeSlots, ref unlockedActiveSlots, active);
+            if (passive == unlockedPassiveSlots) return;
             ResizeUnlocked(passiveSlots, ref unlockedPassiveSlots, passive);
             OnModSlotsChanged?.Invoke();
         }
@@ -380,8 +367,7 @@ namespace junklite
         {
             developerSlotOverride = false;
             PlayerUpgrades upgrades = PlayerUpgrades.Instance;
-            ApplyUnlockedSlots(upgrades != null ? upgrades.ExtraModSlots(ModSlotKind.Active) : 0,
-                upgrades != null ? upgrades.ExtraModSlots(ModSlotKind.Passive) : 0);
+            ApplyUnlockedSlots(upgrades != null ? upgrades.ExtraModSlots(ModSlotKind.Passive) : 0);
         }
 
         #endregion
@@ -390,7 +376,7 @@ namespace junklite
 
         public bool HasEmptyActiveSlot()
         {
-            for (int i = 0; i < unlockedActiveSlots; i++)
+            for (int i = 0; i < EquipmentSlots; i++)
                 if (activeSlots[i] == null) return true;
             return false;
         }
@@ -418,7 +404,7 @@ namespace junklite
             foundIndex = -1;
             if (data == null) return false;
 
-            for (int i = 0; i < unlockedActiveSlots; i++)
+            for (int i = 0; i < EquipmentSlots; i++)
             {
                 if (activeSlots[i] != null && activeSlots[i].Data == data)
                 {

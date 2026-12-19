@@ -10,13 +10,18 @@ namespace junklite
         [SerializeField] private float normalAmount = 1f;
         [SerializeField] private bool isSpine = false;
         [SerializeField] private Color flashColor = Color.white;
+        [Tooltip("Spine Sprite shader only: brightness of the flash overlay. Above 1 blooms. The flash amount sets how much of the body it covers (0 = fully).")]
+        [SerializeField, Min(0f)] private float overlayIntensity = 2f;
         private Renderer[] _renderers;
         private bool[] _supportsFlashAmount;
         private bool[] _supportsFlashColor;
+        private bool[] _supportsOverlay;
         private Coroutine _flashCoroutine;
         private MaterialPropertyBlock _propertyBlock;
         private static readonly int AmountToFlashId = Shader.PropertyToID("_AmountToFlash");
         private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+        // Spine Sprite shader. The material also needs the _COLOR_ADJUST keyword.
+        private static readonly int OverlayColorId = Shader.PropertyToID("_OverlayColor");
 
         private void Awake()
         {
@@ -31,6 +36,7 @@ namespace junklite
         {
             _supportsFlashAmount = new bool[_renderers.Length];
             _supportsFlashColor = new bool[_renderers.Length];
+            _supportsOverlay = new bool[_renderers.Length];
             for (int i = 0; i < _renderers.Length; i++)
             {
                 Renderer renderer = _renderers[i];
@@ -43,6 +49,7 @@ namespace junklite
                     if (material == null) continue;
                     _supportsFlashAmount[i] |= material.HasProperty(AmountToFlashId);
                     _supportsFlashColor[i] |= material.HasProperty(FlashColorId);
+                    _supportsOverlay[i] |= material.HasProperty(OverlayColorId);
                 }
             }
         }
@@ -89,7 +96,7 @@ namespace junklite
             for (int i = 0; i < _renderers.Length; i++)
             {
                 Renderer renderer = _renderers[i];
-                if (renderer == null || (!_supportsFlashAmount[i] && !_supportsFlashColor[i]))
+                if (renderer == null || (!_supportsFlashAmount[i] && !_supportsFlashColor[i] && !_supportsOverlay[i]))
                     continue;
 
                 _propertyBlock.Clear();
@@ -98,6 +105,13 @@ namespace junklite
                     _propertyBlock.SetFloat(AmountToFlashId, amountToFlash);
                 if (_supportsFlashColor[i])
                     _propertyBlock.SetColor(FlashColorId, color);
+                if (_supportsOverlay[i])
+                {
+                    // SetVector skips the colour conversion, so the HDR value reaches the shader as is.
+                    Vector4 overlay = color.linear * overlayIntensity;
+                    overlay.w = 1f - Mathf.Clamp01(amountToFlash);
+                    _propertyBlock.SetVector(OverlayColorId, overlay);
+                }
                 renderer.SetPropertyBlock(_propertyBlock);
             }
         }

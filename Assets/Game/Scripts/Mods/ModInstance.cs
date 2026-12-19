@@ -12,7 +12,9 @@ namespace junklite
         public float CurrentDurability { get; private set; }
         public int CurrentCharges { get; private set; }
 
-        public bool IsBroken => CurrentDurability <= 0f;
+        public bool IsBroken => !HasInfiniteDurability && CurrentDurability <= 0f;
+        /// <summary>Equipment flagged infinite: durability never drops and it never breaks.</summary>
+        public bool HasInfiniteDurability => Data is ActiveModData { infiniteDurability: true };
         public bool IsActive => Data is ActiveModData;
         public bool IsPassive => Data is PassiveModData;
         public bool IsExecuting { get; private set; }
@@ -131,7 +133,7 @@ namespace junklite
                 return;
             }
 #endif
-            if (IsBroken || Data == null) return;
+            if (IsBroken || Data == null || HasInfiniteDurability) return;
             CurrentDurability = Mathf.Max(0f, CurrentDurability - Data.durabilityPerUse);
         }
 

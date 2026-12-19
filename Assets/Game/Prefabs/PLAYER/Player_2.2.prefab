@@ -991,6 +991,9 @@ MonoBehaviour:
   damageHitVFXPrefab: {fileID: 5435998012328932994, guid: d8703a33a4eb0b84a875202fde23e8f7, type: 3}
   damageHitVFXLifetime: 1
   cameraShakeOnHit: 5
+  hurtRumbleLow: 0.7
+  hurtRumbleHigh: 0.4
+  hurtRumbleDuration: 0.2
   damageImpulseSource: {fileID: 6805497694060457123}
   attributes: {fileID: 0}
 --- !u!114 &5058750099860732212
@@ -1045,11 +1048,13 @@ MonoBehaviour:
   enemyHitHitstopDuration: 0.11
   launchHitstopDuration: 0.12
   enemyHitShakeForce: 1
+  enemyHitRumbleLow: 0.2
+  enemyHitRumbleHigh: 0.35
+  enemyHitRumbleDuration: 0.1
   upAttackCooldown: 1
   upLaunchHitstop: 0.05
   attackCooldown: 0.1
   comboWindow: 0.45
-  bufferDuration: 0.3
   delayBeforeAttack: 0.08
   animationLeadTime: 0.05
   attackOpenWindow: 0.28
@@ -1437,6 +1442,12 @@ MonoBehaviour:
   downAttackTimeScale: 2
   attackHoldDuration: 0.12
   attackReleaseSpeed: 1.35
+  windupSquash: 1
+  holdSquashScale: {x: 1.08, y: 0.92}
+  releaseStretchScale: {x: 0.93, y: 1.08}
+  holdSquashTime: 0.06
+  releaseStretchTime: 0.05
+  stretchSettleTime: 0.12
   forceOverrideGroundedHoldDuration: 0.4
   modCombatEntryAnim: Attack_WolverinePose
   modEntryVFXPrefab: {fileID: 2057006026388923700}
@@ -1456,10 +1467,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6ea44cd110e2844a8046a48b6d7a5fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::junklite.ModManager
-  maxActiveSlots: 4
-  maxPassiveSlots: 2
-  unlockedActiveSlots: 1
-  unlockedPassiveSlots: 1
+  maxPassiveSlots: 4
+  unlockedPassiveSlots: 2
 --- !u!114 &1478857151611631190
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1492,6 +1501,9 @@ MonoBehaviour:
   parryImpactBurstPrefab: {fileID: 0}
   parryImpactBurstLifetime: 0.8
   parryShakeForce: 1.6
+  parryRumbleLow: 0.4
+  parryRumbleHigh: 0.8
+  parryRumbleDuration: 0.15
   slowMoScale: 0.4
   slowMoHoldRealtime: 0.35
   slowMoStartDelayRealtime: 0.02

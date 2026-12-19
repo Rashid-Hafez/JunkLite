@@ -147,7 +147,7 @@ namespace Junklite.HUD.Tests
             AssertColour(L("hp-state").resolvedStyle.color, "#21266E", "STABLE text");
             AssertColour(Q("hp-bar").resolvedStyle.borderTopColor, "#E44018", "health bar frame");
             // mod bar: yellow caps
-            var cap = _mods.KeyFor(2).Q(className: "kp__cap");
+            var cap = _mods.KeyFor(0).Q(className: "kp__cap");
             AssertColour(cap.resolvedStyle.backgroundColor, "#EBF83F", "mod key cap");
             // dialogue: a sky blue name chip
             AssertColour(Q("dlg-name").resolvedStyle.backgroundColor, "#6FD0FF", "name chip");
@@ -244,13 +244,12 @@ namespace Junklite.HUD.Tests
         [UnityTest]
         public IEnumerator Mods_LoadoutComesFromTheInventory()
         {
-            Assert.That(_mods.ModIn(0), Is.Null);
-            Assert.That(_mods.ModIn(1), Is.EqualTo(_inventory.GetEquipped(ModSlot.X)));
-            Assert.That(_mods.ModIn(1).Id, Is.EqualTo("dont-blink"));
-            Assert.That(_mods.ModIn(4).Id, Is.EqualTo("heavy-metal"));
+            Assert.That(_mods.ModIn(0), Is.EqualTo(_inventory.GetEquipped(ModSlot.Equipment)));
+            Assert.That(_mods.ModIn(0).Id, Is.EqualTo("dont-blink"));
+            Assert.That(_mods.ModIn(1).Id, Is.EqualTo("heavy-metal"));
 
             var phantom = _inventory.Stored.First(m => m.Id == "phantom-strike");
-            _inventory.Equip(phantom, ModSlot.Z);
+            _inventory.Equip(phantom, ModSlot.Equipment);
             yield return Seconds(0.3f);
             Assert.That(_mods.ModIn(0), Is.EqualTo(phantom));
             var slot = Q("mods-row").Children().First();
@@ -262,16 +261,16 @@ namespace Junklite.HUD.Tests
         public IEnumerator Mods_UseCoolsDown_ThenComesBackReady()
         {
             _mods.CooldownSpeed = 20f;
-            Assert.That(_mods.Press(1), Is.EqualTo(ModPressResult.Used));
-            var slot = Q("mods-row").Children().ElementAt(1);
+            Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Used));
+            var slot = Q("mods-row").Children().ElementAt(0);
             yield return null;
             Assert.That(slot.ClassListContains("slot--cooling"), Is.True);
-            Assert.That(_mods.KeyFor(1).ClassListContains("kp--down"), Is.True);
+            Assert.That(_mods.KeyFor(0).ClassListContains("kp--down"), Is.True);
 
             yield return Seconds(0.65f);
-            Assert.That(_mods.IsCooling(1), Is.False);
+            Assert.That(_mods.IsCooling(0), Is.False);
             Assert.That(slot.ClassListContains("slot--ready"), Is.True);
-            Assert.That(_mods.KeyFor(1).Hot, Is.True);
+            Assert.That(_mods.KeyFor(0).Hot, Is.True);
 
             yield return Seconds(1f);
             Assert.That(slot.ClassListContains("slot--ready"), Is.False);
@@ -281,17 +280,23 @@ namespace Junklite.HUD.Tests
         [UnityTest]
         public IEnumerator Mods_RefusedPresses_FlashTheButtonRed()
         {
+            var blink = _inventory.GetEquipped(ModSlot.Equipment);
+            _inventory.Unequip(ModSlot.Equipment);
+            yield return null;
             Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Empty));
             Assert.That(_mods.KeyFor(0).ClassListContains("kp--refuse"), Is.True);
 
-            Assert.That(_mods.Press(2), Is.EqualTo(ModPressResult.Used));
-            Assert.That(_mods.Press(2), Is.EqualTo(ModPressResult.Cooling));
-            Assert.That(Q("mods-row").Children().ElementAt(2).ClassListContains("slot--refuse"), Is.True);
+            _inventory.Equip(blink, ModSlot.Equipment);
+            yield return Seconds(0.45f);
+            Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Used));
+            Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Cooling));
+            Assert.That(Q("mods-row").Children().ElementAt(0).ClassListContains("slot--refuse"), Is.True);
+            _mods.FinishCooldowns();
 
             _mods.SetModState(false);
-            Assert.That(_mods.Press(3), Is.EqualTo(ModPressResult.Offline));
+            Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Offline));
             yield return Seconds(0.45f);
-            Assert.That(_mods.KeyFor(3).ClassListContains("kp--refuse"), Is.False);
+            Assert.That(_mods.KeyFor(0).ClassListContains("kp--refuse"), Is.False);
             _mods.SetModState(true);
         }
 
@@ -301,7 +306,7 @@ namespace Junklite.HUD.Tests
             HudInput.Press(HudAction.ModState);
             yield return Seconds(0.8f);
             Assert.That(_mods.ModStateOn, Is.False);
-            var slot = Q("mods-row").Children().ElementAt(1);
+            var slot = Q("mods-row").Children().ElementAt(0);
             Assert.That(slot.resolvedStyle.opacity, Is.LessThan(0.6f).And.GreaterThan(0.1f));
 
             HudInput.Press(HudAction.ModState);
@@ -312,10 +317,10 @@ namespace Junklite.HUD.Tests
         [UnityTest]
         public IEnumerator Mods_SlotKeysComeFromTheInputEvents()
         {
-            HudInput.Press(HudAction.Slot1);
+            HudInput.Press(HudAction.Slot0);
             yield return null;
-            Assert.That(_mods.IsCooling(1), Is.True);
-            Assert.That(_mods.CooldownRemaining(1), Is.GreaterThan(9f));
+            Assert.That(_mods.IsCooling(0), Is.True);
+            Assert.That(_mods.CooldownRemaining(0), Is.GreaterThan(9f));
         }
 
         // ---------- prompts ----------
@@ -329,7 +334,6 @@ namespace Junklite.HUD.Tests
             HudInput.SetDevice(HudDevice.Gamepad);
             yield return null;
             Assert.That(_mods.KeyFor(0).Shown, Is.EqualTo("Square"));
-            Assert.That(_mods.KeyFor(1).Shown, Is.EqualTo("Triangle"));
             Assert.That(_mods.KeyFor(0).ClassListContains("kp--round"), Is.True);
             Assert.That(_dialogue.Prompt.Shown, Is.EqualTo("Cross"));
             Assert.That(Q("mods").ClassListContains("mods--pad"), Is.True);
@@ -535,17 +539,17 @@ namespace Junklite.HUD.Tests
                 _vitals.HitArmor();
                 Assert.That(Q("hp-plates").Children().Any(p => p.ClassListContains("hp-plate--flash")), Is.True, at + "armor flash");
 
-                // a mod: fire, cool down, come back ready, then a refused press on the empty slot
-                Assert.That(_mods.Press(1), Is.EqualTo(ModPressResult.Used), at + "mod used");
-                var slot = Q("mods-row").Children().ElementAt(1);
+                // the equipment: fire, cool down, come back ready, then a refused press while cooling
+                Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Used), at + "mod used");
+                var slot = Q("mods-row").Children().ElementAt(0);
                 Assert.That(slot.ClassListContains("slot--fire"), Is.True, at + "slot dip");
-                Assert.That(_mods.KeyFor(1).ClassListContains("kp--down"), Is.True, at + "key down");
+                Assert.That(_mods.KeyFor(0).ClassListContains("kp--down"), Is.True, at + "key down");
                 Assert.That(slot.ClassListContains("slot--cooling"), Is.True, at + "cooling");
+                Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Cooling), at + "refused");
+                Assert.That(_mods.KeyFor(0).ClassListContains("kp--refuse"), Is.True, at + "red key");
                 _mods.FinishCooldowns();
                 Assert.That(slot.ClassListContains("slot--ready"), Is.True, at + "ready flash");
-                Assert.That(_mods.KeyFor(1).Hot, Is.True, at + "ready key");
-                Assert.That(_mods.Press(0), Is.EqualTo(ModPressResult.Empty), at + "refused");
-                Assert.That(_mods.KeyFor(0).ClassListContains("kp--refuse"), Is.True, at + "red key");
+                Assert.That(_mods.KeyFor(0).Hot, Is.True, at + "ready key");
 
                 // mod state off: slots dim and the toggle pings; then back on
                 _mods.ToggleModState();
@@ -584,43 +588,43 @@ namespace Junklite.HUD.Tests
         [UnityTest]
         public IEnumerator GameDriven_ModBarShowsWhatTheGameSays()
         {
-            var mod = _mods.ModIn(1);
+            var mod = _mods.ModIn(0);
             Assert.That(mod, Is.Not.Null);
             _mods.GameDriven = true;
             yield return null;
-            Assert.That(_mods.ModIn(1), Is.Null, "empty until the game fills it");
-            _mods.ShowSlot(1, mod);
+            Assert.That(_mods.ModIn(0), Is.Null, "empty until the game fills it");
+            _mods.ShowSlot(0, mod);
             yield return Seconds(0.3f);
-            Assert.That(_mods.ModIn(1), Is.EqualTo(mod));
+            Assert.That(_mods.ModIn(0), Is.EqualTo(mod));
 
-            // 4 active slots, the divider, 2 passive slots
+            // the equipment slot, the divider, 4 mod slots (2 unlocked at start)
             var row = Q("mods-row").Children().ToList();
-            _mods.ShowUnlocked(2, 1);
+            _mods.ShowUnlocked(1, 2);
             yield return null;
-            Assert.That(row[2].resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "locked active slot hidden");
-            Assert.That(row[1].resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "unlocked slot shown");
-            Assert.That(row[6].resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "locked passive slot hidden");
+            Assert.That(row[0].resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "equipment slot shown");
+            Assert.That(row[3].resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "unlocked mod slot shown");
+            Assert.That(row[4].resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "locked mod slot hidden");
 
-            _mods.ShowUsed(1);
-            Assert.That(row[1].ClassListContains("slot--fire"), Is.True, "used");
-            _mods.ShowCooldown(1, 3f, 6f);
-            Assert.That(_mods.IsCooling(1), Is.True);
+            _mods.ShowUsed(0);
+            Assert.That(row[0].ClassListContains("slot--fire"), Is.True, "used");
+            _mods.ShowCooldown(0, 3f, 6f);
+            Assert.That(_mods.IsCooling(0), Is.True);
             yield return Seconds(0.5f);
-            Assert.That(_mods.CooldownRemaining(1), Is.EqualTo(3f), "the game counts down, not the bar");
+            Assert.That(_mods.CooldownRemaining(0), Is.EqualTo(3f), "the game counts down, not the bar");
 
-            _mods.ShowReady(1);
-            Assert.That(row[1].ClassListContains("slot--ready"), Is.True);
-            Assert.That(_mods.IsCooling(1), Is.False);
+            _mods.ShowReady(0);
+            Assert.That(row[0].ClassListContains("slot--ready"), Is.True);
+            Assert.That(_mods.IsCooling(0), Is.False);
 
             _mods.ShowRefused(0);
             Assert.That(_mods.KeyFor(0).ClassListContains("kp--refuse"), Is.True);
 
             _mods.ShowBroken(1, true);
-            Assert.That(row[1].ClassListContains("slot--broken"), Is.True);
+            Assert.That(row[2].ClassListContains("slot--broken"), Is.True, "a broken mod");
 
-            HudInput.Press(HudAction.Slot1);
+            HudInput.Press(HudAction.Slot0);
             yield return null;
-            Assert.That(_mods.IsCooling(1), Is.False, "keys don't fire mods when the game drives the bar");
+            Assert.That(_mods.IsCooling(0), Is.False, "keys don't fire mods when the game drives the bar");
         }
 
         [UnityTest]

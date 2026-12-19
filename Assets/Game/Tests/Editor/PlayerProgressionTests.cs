@@ -220,7 +220,8 @@ namespace junklite.Tests
             Call(ui, "Awake");
             ui.Bind(null, weapons);
             var events = Own(new GameObject("Events", typeof(EventSystem))).GetComponent<EventSystem>();
-            var slot = Array.Find(root.GetComponentsInChildren<ModSlotUI>(), s => s.Type == ModSlotUI.SlotType.ActiveMod && s.SlotIndex == 1);
+            // CMA: 2 mod slots start unlocked, so mod slot index 2 is the first locked one.
+            var slot = Array.Find(root.GetComponentsInChildren<ModSlotUI>(), s => s.Type == ModSlotUI.SlotType.PassiveMod && s.SlotIndex == 2);
             Assert.That(slot.IsLocked, Is.True);
             Assert.That(slot.GetComponent<Selectable>().IsInteractable(), Is.True);
             ExecuteEvents.Execute(slot.gameObject, new PointerEventData(events), ExecuteEvents.pointerClickHandler);
@@ -230,8 +231,8 @@ namespace junklite.Tests
             ExecuteEvents.Execute(slot.gameObject, new PointerEventData(events), ExecuteEvents.pointerExitHandler);
             ExecuteEvents.Execute(slot.gameObject, new BaseEventData(events), ExecuteEvents.submitHandler);
             Assert.That(description.text, Does.Contain("Mod Slot upgrade"));
-            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(1));
-            Assert.That(mods.GetActiveMod(1), Is.Null, "Inspecting a lock must not equip anything.");
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(2));
+            Assert.That(mods.GetPassiveMod(2), Is.Null, "Inspecting a lock must not equip anything.");
             ui.Unbind();
         }
 
@@ -462,19 +463,22 @@ namespace junklite.Tests
             var manager = root.AddComponent<ModManager>();
             typeof(ModManager).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .Invoke(manager, null);
-            manager.ApplyUnlockedSlots(0, 0);
-            var mod = Own(ScriptableObject.CreateInstance<EnergyWaveMod>());
+            manager.ApplyUnlockedSlots(0);
+            var mod = Own(ScriptableObject.CreateInstance<PogoModData>());
             var instance = new ModInstance(mod);
-            Assert.That(manager.MaxActiveSlots, Is.EqualTo(4));
-            Assert.That(manager.UnlockedActiveSlots, Is.EqualTo(1), "the prefab's starting slot is the floor");
-            Assert.That(manager.EquipModAt(instance, true, 1), Is.False);
-            manager.ApplyUnlockedSlots(1, 0);
-            Assert.That(manager.EquipModAt(instance, true, 1), Is.True);
-            manager.ApplyUnlockedSlots(0, 0);
-            Assert.That(manager.GetActiveMod(1), Is.SameAs(instance));
-            Assert.That(manager.TryActivateMod(1), Is.False);
-            manager.ApplyUnlockedSlots(1, 0);
-            Assert.That(manager.GetActiveMod(1), Is.SameAs(instance));
+            // Equipment (active) slots are fixed; only mod (passive) slots unlock through the tree.
+            Assert.That(manager.MaxActiveSlots, Is.EqualTo(ModManager.EquipmentSlots));
+            Assert.That(manager.MaxPassiveSlots, Is.EqualTo(4));
+            Assert.That(manager.UnlockedPassiveSlots, Is.EqualTo(2), "the prefab's starting slots are the floor");
+            Assert.That(manager.EquipModAt(instance, false, 2), Is.False, "slot 2 is locked");
+            manager.ApplyUnlockedSlots(1);
+            Assert.That(manager.UnlockedPassiveSlots, Is.EqualTo(3));
+            Assert.That(manager.EquipModAt(instance, false, 2), Is.True);
+            manager.ApplyUnlockedSlots(0);
+            Assert.That(manager.UnlockedPassiveSlots, Is.EqualTo(2));
+            Assert.That(manager.GetPassiveMod(2), Is.SameAs(instance), "a mod in a relocked slot is kept");
+            manager.ApplyUnlockedSlots(1);
+            Assert.That(manager.GetPassiveMod(2), Is.SameAs(instance));
         }
 
         [Test]
@@ -503,8 +507,8 @@ namespace junklite.Tests
                 Assert.That(root.GetComponent<PlayerProgression>().Config, Is.SameAs(shipped));
             }
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/PLAYER/Player_2.2.prefab");
-            Assert.That(player.GetComponent<ModManager>().MaxActiveSlots, Is.EqualTo(4));
-            Assert.That(player.GetComponent<ModManager>().UnlockedActiveSlots, Is.EqualTo(1));
+            Assert.That(player.GetComponent<ModManager>().MaxActiveSlots, Is.EqualTo(ModManager.EquipmentSlots));
+            Assert.That(player.GetComponent<ModManager>().UnlockedActiveSlots, Is.EqualTo(ModManager.EquipmentSlots));
             Assert.That(shipped.showLevelUpRipple, Is.True);
             Assert.That(shipped.levelUpRipplePrefab, Is.Null, "Default feedback should use Cassidy's current parry effect.");
             Assert.That(player.GetComponent<ParryHandler>().ScreenPulseTemplate, Is.Not.Null);

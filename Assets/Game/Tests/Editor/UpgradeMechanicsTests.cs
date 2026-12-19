@@ -224,16 +224,15 @@ namespace junklite.Tests
             Call(mods, "Awake");
             var runtime = go.AddComponent<PlayerRuntimeStats>();
             runtime.Initialize(stats, attributes, progression, upgrades);
+            // CMA: one fixed equipment slot; 2 mod slots at start, the two Mod Slot nodes add the 3rd and 4th.
             Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(1));
-            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(1));
-            Buy("mods.slot1");
-            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(2));
-            Buy("mods.slot2");
             Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(2));
-            Buy("mods.slot3");
-            Buy("mods.slot4");
-            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(4));
-            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(2), "passive slots are capped by the prefab maximum");
+            Buy("mods.slot1");
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(3));
+            Buy("mods.slot2");
+            Assert.That(mods.UnlockedPassiveSlots, Is.EqualTo(4));
+            Assert.That(mods.UnlockedActiveSlots, Is.EqualTo(1), "the equipment slot never grows");
+            Assert.That(tree.Find("mods.slot3"), Is.Null, "no node unlocks more equipment");
         }
     }
 

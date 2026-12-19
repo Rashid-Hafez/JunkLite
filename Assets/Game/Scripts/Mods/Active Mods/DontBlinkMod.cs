@@ -38,7 +38,8 @@ namespace junklite
         public float bonusMultiplier = 1.5f;
 
         [Header("Animation")]
-        public string strikeAnimationName = "Attack_Punch_Mantis_2";
+        [Tooltip("The blade slash (Blade Arc on the player) only draws on clips in its Clips list: Mantis_1 and Mantis_3.")]
+        public string strikeAnimationName = "Attack_Punch_Mantis_3";
 
         [Header("Timing")]
         [Tooltip("Pause after vanishing before reappearing behind enemy")]

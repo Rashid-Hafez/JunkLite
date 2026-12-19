@@ -12,6 +12,9 @@ namespace junklite
         private float elapsed;
         private float moveSpeed;
         private float lifetime;
+        private float motionLife;
+        private float popElapsed;
+        private bool bumped;
         private Vector3 originalScale;
         private Vector3 restingScale;
         private Vector3 spawnPosition;
@@ -95,6 +98,18 @@ namespace junklite
             Begin(true, config.xpPopupScale);
         }
 
+        /// <summary>Re-pops a live XP label with a new running total: it holds where it is, punches its scale
+        /// again and stays for another full lifetime.</summary>
+        public void BumpExperience(long total, PlayerProgressionConfig config)
+        {
+            if (!experiencePopup) { SetupExperience(total, config); return; }
+            textMesh.text = $"+{total} XP";
+            lifetime = elapsed + config.xpPopupLifetime;
+            popElapsed = 0f;
+            bumped = true;
+            RenderFrame();
+        }
+
         // Glow materials share the Play font atlas; without one the plain world material stays.
         private void ApplyGlow(Material glow)
         {
@@ -108,12 +123,16 @@ namespace junklite
             restingScale = originalScale * scale;
             spawnPosition = transform.position;
             elapsed = 0f;
+            popElapsed = 0f;
+            bumped = false;
+            motionLife = Mathf.Max(0.01f, lifetime);
             RenderFrame();
         }
 
         private void LateUpdate()
         {
             elapsed += Time.deltaTime;
+            popElapsed += Time.deltaTime;
             RenderFrame();
             if (elapsed < Mathf.Max(0.01f, lifetime)) return;
             if (owner != null) owner.ReturnPopup(this);
@@ -126,12 +145,13 @@ namespace junklite
             if (viewCamera != null) transform.rotation = viewCamera.transform.rotation;
 
             float life = Mathf.Max(0.01f, lifetime);
-            float t = Mathf.Clamp01(elapsed / life);
+            // Motion uses the first lifetime only, so a re-popped XP label holds still instead of jumping.
+            float t = Mathf.Clamp01(elapsed / motionLife);
 
             // Hop up fast with a small overshoot, then drift slowly while it holds.
             float hop = BackOut(Mathf.Clamp01(elapsed / 0.4f));
             float rise = 0.75f * hop + 0.25f * t;
-            transform.position = spawnPosition + transform.up * (moveSpeed * life * rise)
+            transform.position = spawnPosition + transform.up * (moveSpeed * motionLife * rise)
                 + transform.right * (horizontalTravel * (1f - (1f - t) * (1f - t)));
 
             // Fully visible until the last Fade Duration seconds, then a quick fade.
@@ -144,9 +164,10 @@ namespace junklite
             // Spring pop-in: starts small, overshoots past full size, wobbles and settles; shrinks a little as it fades.
             float start = owner != null ? owner.PopStartScale : 0.2f;
             if (tickPopup) start = Mathf.Lerp(start, 1f, 0.5f);
+            if (bumped) start = 1.4f; // Re-pop: punch bigger, then settle.
             float damping = owner != null ? owner.BounceDamping : 9f;
             float frequency = owner != null ? owner.BounceFrequency : 24f;
-            float animatedScale = 1f + (start - 1f) * Mathf.Exp(-damping * elapsed) * Mathf.Cos(frequency * elapsed);
+            float animatedScale = 1f + (start - 1f) * Mathf.Exp(-damping * popElapsed) * Mathf.Cos(frequency * popElapsed);
             animatedScale *= Mathf.Lerp(1f, 0.85f, fade);
 
             Vector3 scale = restingScale;

@@ -233,6 +233,7 @@ namespace junklite.Tests
         public void BreakingModClearsCooldownImmediately()
         {
             ModInstance mod = CreateMod();
+            ((ActiveModData)mod.Data).infiniteDurability = false; // equipment defaults to unbreakable
             mod.Data.durabilityPerUse = mod.Data.maxDurability;
             mod.StartCooldown(5f);
             Image icon = CreateIcon();

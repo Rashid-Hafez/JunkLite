@@ -41,6 +41,16 @@
             <ui:VisualElement name="hp-gaps" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;" />
             <ui:VisualElement class="hp-bar__flash" picking-mode="Ignore" />
           </ui:VisualElement>
+          <!-- XP to the next level (JunkLite addition, filled by the game's JunkliteHudBridge): the level, a thin bar,
+               the XP in this level and, while upgrade points are unspent, a yellow points chip. -->
+          <ui:VisualElement name="hp-xp" class="hp-xp tear" picking-mode="Ignore">
+            <ui:Label name="hp-xp-level" class="kicker hp-xp__level" text="LVL 01" picking-mode="Ignore" />
+            <ui:VisualElement name="hp-xp-bar" class="hp-xp__bar" picking-mode="Ignore">
+              <ui:VisualElement name="hp-xp-fill" class="hp-xp__fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="hp-xp-value" class="hp-xp__value" text="0 / 100 XP" picking-mode="Ignore" />
+            <ui:Label name="hp-xp-points" class="chip chip--hot hp-xp__points" text="+1 PT" picking-mode="Ignore" />
+          </ui:VisualElement>
           <ui:VisualElement name="hp-armor" class="hp-armor tear" picking-mode="Ignore">
             <ui:Label class="kicker hp-armor__label" text="ARMOR" picking-mode="Ignore" />
             <ui:VisualElement name="hp-plates" class="hp-plates" picking-mode="Ignore" />

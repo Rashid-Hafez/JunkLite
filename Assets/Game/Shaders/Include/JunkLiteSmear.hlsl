@@ -28,12 +28,19 @@ float  _SmearJitter;        // sideways flare/distortion of edge shards, as a fr
 float  _SmearEdgeWidth;     // outer band that may move, as a fraction of the body half-size (0.15 = outer 15%)
 float4 _SmearTint;          // HDR tint for the stretched tail (multiplies vertex colour, so >1 feeds bloom)
 float  _SmearTintAmount;    // 0..1 how much of the tint the fully smeared tail gets
+float  _SmearMaskOnly;      // 0 = paint mask x Edge Width band, 1 = paint mask alone decides (core lock off)
+
+// Paint mask on the atlas UVs: white = may smear, black = never moves. Read per vertex (Spine mesh vertices),
+// so paint broad zones. Default "white" = no effect.
+TEXTURE2D(_SmearMask);
+SAMPLER(sampler_SmearMask);
 
 // Runtime (SpriteSmearDriver, property block). Default 0 = no smear.
 float  _SmearAmount;        // 0..1 driver envelope (dash, pulses)
 float4 _SmearVector;        // xyz = world-space trail vector (recent motion), w = half height of the body (perpendicular extent)
 float4 _SmearPivot;         // xyz = world pivot, w = body half-extent along the motion
 float  _SmearSeed;          // integer-valued, steps a few times per second so the shards re-roll like hand-drawn frames
+float4 _SmearShape;         // per trigger (dash/attack): x = length scale, y = edge width scale. 0 = 1 (unset)
 
 float JunkLiteSmearHash(float2 p)
 {
@@ -59,7 +66,9 @@ float3 JunkLiteSmearWS(float3 positionWS, float2 uv, out half weight)
     float edge = max(behind, vert);                                      // 0 = core, 1 = outline (box distance)
 
     // Core lock: nothing inside (1 - width) moves. Hard ramp across the band, no soft falloff into the body.
-    float width = clamp(_SmearEdgeWidth, 0.01, 1.0);
+    float lengthScale = _SmearShape.x > 0.0 ? _SmearShape.x : 1.0;
+    float widthScale = _SmearShape.y > 0.0 ? _SmearShape.y : 1.0;
+    float width = clamp(_SmearEdgeWidth * widthScale, 0.01, 1.0);
     float band = saturate((edge - (1.0 - width)) / width);
     band = pow(band, max(_SmearFalloff, 0.01));
     float trailing = along < 0.0 ? 1.0 : 0.0;                            // only the side facing away from the motion
@@ -70,11 +79,14 @@ float3 JunkLiteSmearWS(float3 positionWS, float2 uv, out half weight)
     float pick = rnd < _SmearNoiseAmount ? 1.0 : 0.0;
     float length01 = lerp(0.55, 1.0, JunkLiteSmearHash(cell + 5.1));    // picked shards vary only a little: sharp, not soft
 
-    float w = saturate(band * trailing * pick * length01 * k);
+    float paint = SAMPLE_TEXTURE2D_LOD(_SmearMask, sampler_SmearMask, uv, 0).r;
+    float zone = lerp(band, 1.0, saturate(_SmearMaskOnly)) * paint;
+
+    float w = saturate(zone * trailing * pick * length01 * k);
     if (_SmearSteps >= 2.0) w = floor(w * _SmearSteps + 0.5) / _SmearSteps;   // hard bands, no ease
     weight = (half)w;
 
-    float stretch = min(len, _SmearMaxLength) * w;
+    float stretch = min(len * lengthScale, _SmearMaxLength * lengthScale) * w;
     float3 offset = -dir * stretch;
 
     // Edge distortion: shards flare out/in from the motion axis by a random signed amount.

@@ -5,7 +5,7 @@ namespace junklite
     /// <summary>
     /// Body-touch tests for contact rules. Player and enemy bodies do not collide
     /// (layer matrix), so contact is measured instead of reported by physics.
-    /// Used by: EnemyContactDamage (shove), BruteBrain (grab on touch).
+    /// Used by: BruteBrain (grab on touch).
     /// </summary>
     public static class BodyContact
     {

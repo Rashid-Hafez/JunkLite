@@ -4,8 +4,16 @@ Use this as the source of truth when setting up new Spine-based enemies.
 
 ## Required Material
 
-- Use `Assets/Game/Shaders/Game_URP_Unlit_DamageFlash.mat` on the enemy Spine renderer material slot.
-- Do **not** use old/default Spine materials if you expect hit flash to work.
+- Every Spine enemy uses Cassidy's shader, `Universal Render Pipeline/Spine/Sprite`, on its atlas material. Start from a working enemy material (for example `Rapier_Material`) and set `_MainTex` to the new atlas png.
+- **Color Adjustment must be on** (`_COLOR_ADJUST` keyword): the hit flash is the shader's Overlay Color. Without it there is no flash.
+- Blend mode follows the texture: straight alpha = *PMA Vertex, Straight Texture* (Grunt, Hyena, Brute); premultiplied png = *PMA* with straight alpha off (Rapier).
+- Material variants (Hyena Blue / Green) don't inherit keywords. Set them on the variant too.
+
+## Required Renderer Settings
+
+- The shader is lit. Rendering Layer Mask must include **Default** (Default + Player, like Cassidy) or the level lights skip the enemy and it renders dark.
+- Too dark in shadow? Raise **Emission Power** on the material (Emission on, white, no map). It is added to the light and multiplied by the art, so it acts as a light only the enemy gets. Current: 0.4, Grunt 0.8. Material variants need `_EMISSION` enabled themselves.
+- Light Probes: **Blend Probes**.
 
 ## Required Components
 
@@ -23,7 +31,9 @@ On the Spine visual object:
 
 - `isSpine = true`
 - `flashAmount` and `flashDuration` tuned per enemy
-- `normalAmount` should match the material's normal (non-hit) state value
+- `normalAmount` = 1 or higher (no flash at rest)
+- `flashColor` and `overlayIntensity` set the colour and brightness (above 1 blooms). `flashAmount` sets how much of the body it covers: 0 = fully, 1 = none.
+- `URP_Unlit_DamageFlash` materials still work; there the material's own flash settings apply and `overlayIntensity` is ignored.
 
 ## Wiring Notes
 
@@ -40,6 +50,6 @@ On the Spine visual object:
 
 ## Common Failure Causes
 
-- Wrong material assigned (most common): not using `Game_URP_Unlit_DamageFlash.mat`
+- Wrong material assigned (most common): Color Adjustment off, or a shader without Overlay Color
 - `isSpine` left disabled on a Spine enemy
 - Serialized reference points to the wrong `DamageFlashUniversal` when duplicates exist

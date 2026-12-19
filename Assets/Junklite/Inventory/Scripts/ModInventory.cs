@@ -4,15 +4,17 @@ using UnityEngine;
 
 namespace Junklite.Inventory
 {
-    /// <summary>The six mod slots around Cas: four active ones bound to Z X C V, and two passive ones.</summary>
+    /// <summary>
+    /// The CMA slots around Cas: the one equipment slot (Mod 1 / Z, the old active mods), apart from the four mod
+    /// slots (the old passives). Mod slots 3 and 4 unlock through the upgrade tree.
+    /// </summary>
     public enum ModSlot
     {
-        Z,
-        X,
-        C,
-        V,
+        Equipment,
         Passive1,
         Passive2,
+        Passive3,
+        Passive4,
     }
 
     public enum EquipResult
@@ -30,12 +32,12 @@ namespace Junklite.Inventory
     /// </summary>
     public class ModInventory : MonoBehaviour
     {
-        public const int SlotCount = 6;
+        public const int SlotCount = 5;
 
         [Min(1)] [SerializeField] int capacity = 30;
         [SerializeField] List<ModDefinition> stored = new List<ModDefinition>();
 
-        [Tooltip("In slot order: Z, X, C, V, Passive 1, Passive 2.")]
+        [Tooltip("In slot order: Equipment, Mod 1, Mod 2, Mod 3, Mod 4.")]
         [SerializeField] ModDefinition[] equipped = new ModDefinition[SlotCount];
 
         // Runtime only: slots the game hasn't unlocked yet. Locked slots keep their mod but can't be changed.
@@ -86,7 +88,7 @@ namespace Junklite.Inventory
             }
         }
 
-        public static ModType SlotType(ModSlot slot) => slot <= ModSlot.V ? ModType.Active : ModType.Passive;
+        public static ModType SlotType(ModSlot slot) => slot == ModSlot.Equipment ? ModType.Active : ModType.Passive;
 
         public ModDefinition GetEquipped(ModSlot slot) => equipped[(int)slot];
 
@@ -205,7 +207,7 @@ namespace Junklite.Inventory
                 first ??= slot;
             }
             // Every slot of this type is locked: hand back the first one so Equip reports SlotLocked.
-            return first ?? (type == ModType.Active ? ModSlot.Z : ModSlot.Passive1);
+            return first ?? (type == ModType.Active ? ModSlot.Equipment : ModSlot.Passive1);
         }
 
         void OnValidate()

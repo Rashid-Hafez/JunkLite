@@ -12,7 +12,7 @@ namespace JunkLite.Rendering.Editor
     {
         static readonly string[] k_Smear =
         {
-            "_SmearStrength", "_SmearMaxLength", "_SmearFalloff", "_SmearSteps", "_SmearEdgeWidth",
+            "_SmearStrength", "_SmearMaxLength", "_SmearFalloff", "_SmearSteps", "_SmearEdgeWidth", "_SmearMask", "_SmearMaskOnly",
             "_SmearNoiseScale", "_SmearNoiseAmount", "_SmearJitter",
             "_SmearTint", "_SmearTintAmount",
         };

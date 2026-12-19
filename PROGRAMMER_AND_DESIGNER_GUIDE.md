@@ -180,6 +180,7 @@ The console resolves its spawn prefabs when it is created. Infinite mod durabili
 | Junklite/Character Stats | `CharacterStats` | Player base stats (e.g. `Player Stats.asset`) |
 | Junklite/Progression/Upgrade Tree | `UpgradeTreeConfig` | The whole upgrade tree: branches, nodes, costs, prerequisites, effects (`Resources/UpgradeTreeConfig.asset`) |
 | Junklite/Progression/Player Progression | `PlayerProgressionConfig` | XP table and level-up presentation (`Resources/PlayerProgressionConfig.asset`) |
+| JunkLite/Progression/XP Orb Config | `XpOrbConfig` | Kill-XP orbs: orb/burst prefabs, XP per orb, min/max orbs, HDR glow and burst colours, size, thinning and stretch, float time, homing speed ramp, timeout (`Resources/XpOrbConfig.asset`) |
 | JunkLite/Enemy Config | `EnemyConfig` | Enemy tuning per archetype |
 | Junklite/Combat/Status Effect | `StatusEffectDefinition` | Burn, shock, and similar effects |
 | Junklite/Drop Table | `DropTable` | Loot drops |
@@ -197,6 +198,10 @@ The console resolves its spawn prefabs when it is created. Infinite mod durabili
 Enemy damage numbers use the applied hit's damage type: **physical = pale white, fire = orange, electric = blue, magic = violet**. A burning enemy can still show white physical hits; only its fire damage ticks are orange. Larger hits grow without changing element color. Damage-over-time ticks use smaller upright numbers, while direct hits use bold slanted Play digits, a short pop, a readable hold and a smooth upward fade.
 
 Tune the existing **Damage Popup Manager** component's **Damage Type Colors** and **Damage Typography & Motion**: digit height (relative to a 1080p viewport), tick scale, medium/high damage thresholds, horizontal travel and hit separation. **Popup Behavior** still controls speed and lifetime. Numbers face the rendering camera and adjust their size through zooms, within world-size limits. XP keeps its progression-profile color and sizing. No new scene or prefab wiring is required.
+
+### XP orbs
+
+Killed enemies drop glowing orbs that float, then fly into Cassidy and pay out the kill's XP as they land; a flash and burst play when the last one arrives. Tune everything on `Resources/XpOrbConfig.asset` (turn **Enabled** off to grant XP instantly). Change the look on `Prefabs/Effects/XP Orbs/` (`XP Orb`, `XP Orb Burst`, `XP Orb Additive.mat`). No scene wiring: the Game Root creates the system. XP in flight is never lost (death, respawn and scene changes grant it at once). The XP label above Cassidy is shared: each orb that lands re-pops it with the running total instead of stacking new labels; its rise, lifetime and size are still the **XP popups** settings on the progression profile.
 
 ### Pulse Barrier visuals
 
@@ -273,15 +278,16 @@ On the **Detection Zone** child: **Use Facing Cone** and **Rear Radius** (grunt 
 
 Animation: the grunt skeleton has no Roll, Walk, Backstep, Alert, Knockdown or GetUp clip. Vaults use **Jump_Start / Float / Jump_End**, shuffling and patrolling use **Run** slowed down (**Min Locomotion Time Scale** on the Spine presenter), the alert beat uses **Idle**, and the launch holds the last frame of **Hurt** with the body tilted, then **Jump_End** for the get-up. If the animator adds clips, change the names on **Enemy Spine Animation Controller**; no code change is needed. Two slots are waiting for clips: **Walk Backward** (stepping back while facing the player: backing off, flinching, shuffling away) and **Walk Forward** (slow steps in while holding a slot). Leave them empty and the grunt uses the slowed Run clip as now; fill them in and the presenter picks the right one from the direction the grunt is actually moving. **Step Walk Reference Speed** is the speed at which those clips play at normal rate.
 
-**Concepts**
-- A **mod** is a ScriptableObject (`ModData`) plus a runtime `ModInstance` per equipped slot.
-- **Passive mods** run automatically whenever they are installed (mods are always live; there is no combat mode), e.g. Fire, Electric, Lifesteal, Pogo.
-- **Active mods** are triggered by their input. They build **charges** on hits and then go on **cooldown**, e.g. Energy Wave, Pulse Barrier, Phantom Strike.
-- Each successful use consumes **durability**. A mod at 0 durability is **BROKEN**: it stops working and its slot icon turns grey (`ModSlotUI` brokenTint, plus an optional **Broken Badge** object). It **stays in its slot** and still takes that slot until the player moves it to inventory. A broken mod can't be equipped again.
+**Concepts: CMA (our mod system)**
+- **CMA** is the whole mod system: equipment, mods, their slots, the HUD mod bar, the inventory screen and the Mod Slot upgrades. Player-facing text never says "active" or "passive".
+- A mod or piece of equipment is a ScriptableObject (`ModData`) plus a runtime `ModInstance` per equipped slot.
+- **Mods** (code: `PassiveModData`) run automatically whenever they are installed, e.g. Fire, Electric, Lifesteal, Pogo. The player starts with **2 mod slots**; the two **Mod Slot** upgrade nodes unlock the 3rd and 4th. Mods are meant to be loud on screen (glows, waves, auras) and to **synergize**: e.g. the planned **WAVE** mod sends a wave along the arms on every attack, and becomes a fire wave with Fire installed or an electric wave with Electric (`ModData.element`).
+- **Equipment** (code: `ActiveModData`, the old "active mods") is fired by the **Mod 1** input (Z). There is exactly **one equipment slot**, apart from the mod slots; it can never be unlocked further. It is a utility (e.g. Dont Blink to get behind shielded enemies). Equipment builds **charges** on hits and then goes on **cooldown**. **Infinite Durability** (on by default) means it never wears or breaks, and the HUD and inventory show no uses bar.
+- Each successful use of a **mod** consumes **durability**. A mod at 0 durability is **BROKEN**: it stops working and its slot icon turns grey (`ModSlotUI` brokenTint, plus an optional **Broken Badge** object). It **stays in its slot** and still takes that slot until the player moves it to inventory. A broken mod can't be equipped again.
 - A freshly picked-up mod shows a **NEW** box on its inventory tile or socket until the player highlights it (`ModInstance.IsNew`).
 - The inventory can't be opened while an enemy is engaged with the player. For playtests, tick **Allow Inventory In Combat** on `PlayerUI` (HUD prefab).
-- The **Global Drop Table** drops passive mods only. Active mods (equipment) come from bosses and authored pickups or scene tables.
-- `ModManager` (on the player) owns the slots. Slots unlock over time (`UnlockActiveSlot` / `UnlockPassiveSlot`).
+- The **Global Drop Table** drops mods only. Equipment comes from bosses and authored pickups or scene tables.
+- `ModManager` (on the player) owns the slots: `ModManager.EquipmentSlots` (1, fixed) and the mod slots (**Max Passive Slots** 4, **Unlocked Passive Slots** 2 on the player prefab). `ApplyUnlockedSlots(extraModSlots)` adds the bought Mod Slot nodes; the dev tools' unlock button calls `UnlockPassiveSlot`.
 - Long abilities (dashes, channels) run through the player's `ModExecutionRunner`. It gives each activation a `ModExecutionContext` that owns cleanup and input, movement and immunity locks, so cancelling, dying, or disabling the player always cleans up.
 
 ```mermaid
@@ -383,7 +389,7 @@ classDiagram
 | --- | --- | --- |
 | Stat Bonus | Stat, Flat, Percent | `PlayerRuntimeStats.Evaluate`: (base + Σflat) × (1 + Σ% / 100). Stats: Max Health, Damage, Armor, Move Speed, Jump Force, Double Jump Force, Dash Cooldown (negative % shortens it), Attack Speed, Finisher Force |
 | Unlock Ability | Ability | Dash Strike (dashing damages enemies; each enemy hit spawns **Hit Slash Prefab** on `PlayerDashStrike` on the enemy: `Prefabs/Effects/Dash Strike Slash.prefab`, which wraps the Free Slash VFX pack's *Slash Eletric VFX* (child tilted -15° on X so the arc reads as a horizontal sweep from the side camera, shifted 0.4 to centre it). The pack ships with Play On Awake off, so `PlayerDashStrike` plays every particle system on spawn. Swap the child for the Fire/Water/Earth version for another element; tune **Hit Slash Scale / Rotation Offset / Tilt (0 = horizontal) / Lifetime** on the component. An optional **Strike Trail** `TrailRenderer` emits while dashing with the node owned). Dash and Double Jump are not nodes; they are always on |
-| Mod Slot | Slot Kind | +1 active or passive mod slot on top of the player prefab's starting slots |
+| Mod Slot | Slot Kind (always **Passive**) | +1 mod slot on top of the player prefab's starting 2 (max 4). A node that grants an equipment slot fails validation |
 
 **Build switches** (on the tree asset): **Starting Points** is the grant every profile has on top of level and bonus points (0 for the demo: upgrades are earned in play or granted with the dev tools' **+1 / +5 UPGRADE POINTS**; it is not saved, so changing it updates existing saves). **Tools > JunkLite > Progression > Reset Saved Progress** (or the dev tools' **RESET PROGRESS**) wipes XP, points, purchases and weapons. **Max Available Tier** caps what can be bought: 0 (shipped) = the whole tree, bought in prerequisite order; 1 = only the first node of each branch, everything above shows *Currently Unavailable*. **Unavailable Branches** locks whole branches the same way (shipped: Jump and Dash, so movement is locked while Blades, Vitality and Mod Slots can be bought). Every shipped node lists the node below it as its prerequisite, so each branch is bought strictly in order. **Reset Upgrade Tree To Defaults** replaces the nodes but keeps the switches.
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Junklite.HUD;
 using Junklite.Inventory;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace junklite
 {
@@ -10,6 +11,8 @@ namespace junklite
     /// does for the I menu. The game owns all the data; this only shows it:
     ///   vitals     the player's Health attribute (hits and heals animate), the armor stat, and the Pulse Barrier's
     ///              <see cref="DamageShield"/> (its points, read each frame)
+    ///   XP row     <see cref="PlayerProgression"/>: level, XP in this level out of the next level's need (fills,
+    ///              flashes and wraps on a level-up), and <see cref="PlayerUpgrades.AvailablePoints"/> as a chip
     ///   mod bar    <see cref="ModManager"/>: what's in each slot, cooldowns, uses, ready, refused presses,
     ///              unlocked slots, the uses left (durability) and broken mods, active and passive
     ///   objective  the scene's <see cref="ObjectiveTracker"/>, under the level's display name
@@ -21,8 +24,9 @@ namespace junklite
     [DisallowMultipleComponent]
     public sealed class JunkliteHudBridge : MonoBehaviour
     {
-        private const int ActiveSlots = 4;
-        private const int PassiveSlots = 2;
+        // CMA: one equipment slot (Mod 1), then the mod slots.
+        private const int ActiveSlots = ModManager.EquipmentSlots;
+        private const int PassiveSlots = 4;
 
         [SerializeField] private HudVitals vitals;
         [SerializeField] private HudModBar modBar;
@@ -42,6 +46,19 @@ namespace junklite
         private int shownShield;
         private float shieldTimeLeft;
         private bool synced;
+
+        private const float XpWrapSeconds = 0.45f;
+        private const float XpLevelUpFlashSeconds = 1.2f;
+        private PlayerProgression progression;
+        private PlayerUpgrades upgrades;
+        private VisualElement xpRow;
+        private VisualElement xpFill;
+        private Label xpLevel;
+        private Label xpValue;
+        private Label xpPoints;
+        private HudFx.Timer xpSequence;
+        private HudFx.Timer xpFlash;
+        private bool xpWrapping;
 
         private readonly bool[] pressed = new bool[ActiveSlots];
         private readonly bool[] used = new bool[ActiveSlots];
@@ -71,6 +88,9 @@ namespace junklite
             BindPlayer(null);
             BindInput(null);
             BindTracker(null);
+            BindProgression(null);
+            BindUpgrades(null);
+            CancelXpFx();
         }
 
         private void OnDestroy()
@@ -88,6 +108,8 @@ namespace junklite
             if (player != null && ArmorOf(player) != armor) BindArmor(ArmorOf(player));
             if (GameInputManager.Instance != input) BindInput(GameInputManager.Instance);
             if (ObjectiveTracker.Instance != tracker) BindTracker(ObjectiveTracker.Instance);
+            if (PlayerProgression.Instance != progression) BindProgression(PlayerProgression.Instance);
+            if (PlayerUpgrades.Instance != upgrades) BindUpgrades(PlayerUpgrades.Instance);
 
             if (!synced)
             {
@@ -170,17 +192,11 @@ namespace junklite
             if (input != null)
             {
                 input.OnModActivate1 -= HandlePress0;
-                input.OnModActivate2 -= HandlePress1;
-                input.OnModActivate3 -= HandlePress2;
-                input.OnModActivate4 -= HandlePress3;
                 input.OnInputDeviceChanged -= HandleDeviceChanged;
             }
             input = target;
             if (input == null) return;
             input.OnModActivate1 += HandlePress0;
-            input.OnModActivate2 += HandlePress1;
-            input.OnModActivate3 += HandlePress2;
-            input.OnModActivate4 += HandlePress3;
             input.OnInputDeviceChanged += HandleDeviceChanged;
             if (synced) ShowBindings();
         }
@@ -213,6 +229,9 @@ namespace junklite
                 ShowArmor();
                 shownShield = 0;
             }
+            FindXpParts();
+            ShowExperience(snap: true);
+            ShowPoints();
 
             if (modBar != null && !modBar.GameDriven)
             {
@@ -238,6 +257,113 @@ namespace junklite
         private void ShowArmor()
         {
             if (vitals != null) vitals.ShowArmorStat(armor != null ? armor.Current : 0f);
+        }
+
+        // ---------- XP and upgrade points ----------
+
+        private void BindProgression(PlayerProgression target)
+        {
+            if (progression != null) progression.Changed -= HandleProgressionChanged;
+            progression = target;
+            if (progression != null) progression.Changed += HandleProgressionChanged;
+            if (synced) ShowExperience(snap: true);
+        }
+
+        private void BindUpgrades(PlayerUpgrades target)
+        {
+            if (upgrades != null) upgrades.Changed -= ShowPoints;
+            upgrades = target;
+            if (upgrades != null) upgrades.Changed += ShowPoints;
+            if (synced) ShowPoints();
+        }
+
+        // HudVitals rebuilds its root when it's switched on, so the row is looked up again on every sync.
+        private void FindXpParts()
+        {
+            CancelXpFx();
+            VisualElement root = vitals != null ? vitals.Root : null;
+            xpRow = root?.Q("hp-xp");
+            xpFill = root?.Q("hp-xp-fill");
+            xpLevel = root?.Q<Label>("hp-xp-level");
+            xpValue = root?.Q<Label>("hp-xp-value");
+            xpPoints = root?.Q<Label>("hp-xp-points");
+        }
+
+        private void HandleProgressionChanged(ProgressionChange change)
+        {
+            if (!synced || xpRow == null) return;
+            if (!change.Earned) { ShowExperience(snap: true); return; } // dev previews jump straight there
+            if (!change.LeveledUp)
+            {
+                if (!xpWrapping) ShowExperience(snap: false); // a running wrap ends on the latest values anyway
+                return;
+            }
+
+            // Level-up: fill to the end, flash, then wrap to empty and fill to the new level's progress.
+            xpSequence?.Cancel();
+            xpFlash?.Cancel();
+            xpWrapping = true;
+            xpRow.RemoveFromClassList("hp-xp--snap");
+            xpFill.style.width = Length.Percent(100f);
+            xpFlash = HudFx.Pulse(xpRow, "hp-xp--levelup", XpLevelUpFlashSeconds);
+            HudFx.Tear(new[] { xpRow }, new TearOptions { frames = 4, amp = 10, hot = 0.4f, cold = 0f });
+            xpSequence = HudFx.After(XpWrapSeconds, () =>
+            {
+                if (xpRow == null) return;
+                xpRow.AddToClassList("hp-xp--snap");
+                xpFill.style.width = Length.Percent(0f);
+                xpSequence = HudFx.NextFrames(() =>
+                {
+                    xpWrapping = false;
+                    if (xpRow == null) return;
+                    xpRow.RemoveFromClassList("hp-xp--snap");
+                    ShowExperience(snap: false);
+                });
+            });
+        }
+
+        private void ShowExperience(bool snap)
+        {
+            if (xpRow == null || vitals == null || vitals.Root == null) return;
+            bool hasProgression = progression != null && progression.Config != null;
+            vitals.Root.EnableInClassList("hp--no-xp", !hasProgression);
+            if (!hasProgression) return;
+
+            bool max = progression.AtMaximum;
+            xpRow.EnableInClassList("hp-xp--max", max);
+            HudFx.SetText(xpLevel, $"LVL {HudFx.Pad(progression.Level)}");
+            HudFx.SetText(xpValue, max ? "MAX" : $"{progression.ExperienceInLevel} / {progression.ExperienceForNextLevel} XP");
+            SetXpFill(progression.Progress, snap);
+        }
+
+        private void SetXpFill(float progress, bool snap)
+        {
+            if (snap)
+            {
+                xpSequence?.Cancel(); // also ends a running level-up wrap
+                xpWrapping = false;
+                xpRow.AddToClassList("hp-xp--snap");
+            }
+            xpFill.style.width = Length.Percent(Mathf.Clamp01(progress) * 100f);
+            if (snap) xpSequence = HudFx.NextFrames(() => xpRow?.RemoveFromClassList("hp-xp--snap"));
+        }
+
+        private void ShowPoints()
+        {
+            if (xpRow == null) return;
+            int points = upgrades != null ? upgrades.AvailablePoints : 0;
+            xpRow.EnableInClassList("hp-xp--no-points", points <= 0);
+            if (points > 0) HudFx.SetText(xpPoints, $"+{points} PT{(points > 1 ? "S" : "")}");
+        }
+
+        private void CancelXpFx()
+        {
+            xpSequence?.Cancel();
+            xpFlash?.Cancel();
+            xpSequence = xpFlash = null;
+            xpWrapping = false;
+            xpRow?.RemoveFromClassList("hp-xp--levelup");
+            xpRow?.RemoveFromClassList("hp-xp--snap");
         }
 
         // ---------- vitals ----------
@@ -283,9 +409,6 @@ namespace junklite
         // ---------- mod bar ----------
 
         private void HandlePress0() => pressed[0] = true;
-        private void HandlePress1() => pressed[1] = true;
-        private void HandlePress2() => pressed[2] = true;
-        private void HandlePress3() => pressed[3] = true;
 
         private void HandleModUsed(int slot)
         {
@@ -356,7 +479,8 @@ namespace junklite
             shownBroken[index] = broken;
 
             int uses = 0, left = 0;
-            if (mod != null && mod.Data != null && mod.Data.durabilityPerUse > 0f && mod.Data.maxDurability > 0f)
+            if (mod != null && mod.Data != null && !mod.HasInfiniteDurability &&
+                mod.Data.durabilityPerUse > 0f && mod.Data.maxDurability > 0f)
             {
                 uses = Mathf.CeilToInt(mod.Data.maxDurability / mod.Data.durabilityPerUse - 0.001f);
                 left = Mathf.CeilToInt(Mathf.Max(0f, mod.CurrentDurability) / mod.Data.durabilityPerUse - 0.001f);

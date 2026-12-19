@@ -84,6 +84,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SmearMask:
+        m_Texture: {fileID: 2800000, guid: 23e3e0807ba5c433a9b83088bc92538e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -150,15 +154,16 @@ Material:
     - _ShadowAlphaCutoff: 0.1
     - _Shininess: 0
     - _SmearEdgeBias: 0.5
-    - _SmearEdgeWidth: 0.15
-    - _SmearFalloff: 2
-    - _SmearJitter: 0.35
-    - _SmearMaxLength: 1.5
-    - _SmearNoiseAmount: 0.463
-    - _SmearNoiseScale: 10
-    - _SmearSteps: 4
-    - _SmearStrength: 2
-    - _SmearTintAmount: 0.591
+    - _SmearEdgeWidth: 0.577
+    - _SmearFalloff: 2.62
+    - _SmearJitter: 0.2
+    - _SmearMaskOnly: 0
+    - _SmearMaxLength: 3.39
+    - _SmearNoiseAmount: 0.555
+    - _SmearNoiseScale: 90.5
+    - _SmearSteps: 2.3
+    - _SmearStrength: 3
+    - _SmearTintAmount: 0
     - _Smoothness: 1
     - _SmoothnessSource: 1
     - _SmoothnessTextureChannel: 0

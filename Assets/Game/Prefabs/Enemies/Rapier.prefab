@@ -61,12 +61,20 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 6885050171418826779, guid: 5cb0d0745637578449fccbd95b5bdf3f, type: 3}
+      propertyPath: run
+      value: Walk
+      objectReference: {fileID: 0}
+    - target: {fileID: 6885050171418826779, guid: 5cb0d0745637578449fccbd95b5bdf3f, type: 3}
       propertyPath: walk
       value: Walk
       objectReference: {fileID: 0}
     - target: {fileID: 6885050171418826779, guid: 5cb0d0745637578449fccbd95b5bdf3f, type: 3}
       propertyPath: attack
       value: Attack_1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6885050171418826779, guid: 5cb0d0745637578449fccbd95b5bdf3f, type: 3}
+      propertyPath: locomotionPlaybackSpeed
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 8620707696424177089, guid: 5cb0d0745637578449fccbd95b5bdf3f, type: 3}
       propertyPath: baseStats

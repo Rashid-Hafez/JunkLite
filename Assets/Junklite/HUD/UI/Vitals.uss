@@ -19,7 +19,7 @@
 /* ---------- Cas's feed ---------- */
 .hp-feed {
     width: 124px;
-    height: 150px;
+    height: 178px;
     flex-shrink: 0;
     overflow: hidden;
     background-color: var(--band);
@@ -67,7 +67,7 @@
 /* ---------- readout panel ---------- */
 .hp-main {
     width: 400px;
-    height: 150px;
+    height: 178px;
     margin-left: 10px;
     flex-direction: column;
     padding: 12px 18px 14px 18px;
@@ -224,3 +224,51 @@
     letter-spacing: 7.5px;
     color: var(--action);
 }
+
+/* XP to the next level (JunkLite addition): level, thin bar, XP count, unspent upgrade points chip.
+   .hp--no-xp hides the row; .hp-xp--snap turns the fill's transition off for one frame (level wrap, previews);
+   .hp-xp--levelup flashes the row on a level-up; .hp-xp--max is the last level; .hp-xp--no-points hides the chip. */
+.hp--no-xp .hp-xp { display: none; }
+.hp-xp { flex-direction: row; align-items: center; height: 20px; margin-top: 8px; }
+.hp-xp__level { width: 76px; flex-shrink: 0; }
+
+.hp-xp__bar {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 40px;
+    height: 6px;
+    margin-right: 10px;
+    overflow: hidden;
+    background-color: var(--trough);
+    border-width: 1px;
+    border-color: var(--text-dim);
+    transition: border-color 200ms ease-out;
+}
+
+.hp-xp__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    background-color: var(--text);
+    transition: width 450ms ease-out, background-color 200ms ease-out;
+}
+
+.hp-xp--snap .hp-xp__fill { transition-duration: 0s; }
+
+.hp-xp__value {
+    flex-shrink: 0;
+    -unity-font-definition: var(--hud-number);
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: var(--text);
+}
+
+.hp-xp__points { margin-left: 8px; }
+.hp-xp--no-points .hp-xp__points { display: none; }
+
+.hp-xp--levelup .hp-xp__fill { background-color: var(--hot); transition-duration: 450ms, 0s; }
+.hp-xp--levelup .hp-xp__bar { border-color: var(--hot); transition-duration: 0s; }
+.hp-xp--levelup .hp-xp__level { color: var(--hot); }
+.hp-xp--max .hp-xp__fill { background-color: var(--hot); }

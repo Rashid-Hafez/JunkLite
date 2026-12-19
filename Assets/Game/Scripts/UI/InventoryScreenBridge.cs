@@ -18,7 +18,8 @@ namespace junklite
     [DisallowMultipleComponent]
     public sealed class InventoryScreenBridge : MonoBehaviour
     {
-        const int ActiveSlots = 4;
+        // CMA: ModSlot.Equipment maps to the equipment slot, Passive1..4 to the mod slots.
+        const int ActiveSlots = ModManager.EquipmentSlots;
 
         [Serializable]
         private struct IconOverride
@@ -323,7 +324,9 @@ namespace junklite
         {
             ModData data = instance.Data;
             if (data == null) return;
-            definition.SetDurability(instance.CurrentDurability, data.maxDurability, data.durabilityPerUse);
+            // Equipment with infinite durability shows no uses (max 0 = no durability on the screen).
+            if (instance.HasInfiniteDurability) definition.SetDurability(0f, 0f, 0f);
+            else definition.SetDurability(instance.CurrentDurability, data.maxDurability, data.durabilityPerUse);
         }
 
         /// <summary>The icon a mod shows on the inventory screen (its override, else its sprite). The HUD uses it too.</summary>

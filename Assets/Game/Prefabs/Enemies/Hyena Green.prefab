@@ -22,7 +22,6 @@ GameObject:
   - component: {fileID: 6885050171418826779}
   - component: {fileID: 5511428486720858210}
   - component: {fileID: -8649487350880432651}
-  - component: {fileID: 1506617236290390261}
   - component: {fileID: 1209550452432596333}
   m_Layer: 14
   m_Name: Hyena Green
@@ -400,7 +399,8 @@ MonoBehaviour:
   flashAmount: 0.65
   normalAmount: 2
   isSpine: 1
-  flashColor: {r: 1, g: 0.4292453, b: 0.7365343, a: 1}
+  flashColor: {r: 0, g: 0.39575547, b: 0.7365343, a: 1}
+  overlayIntensity: 5.4
 --- !u!114 &6885050171418826779
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -581,29 +581,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::junklite.EnemyAudioHandler
   minDistance: 50
   maxDistance: 100
---- !u!114 &1506617236290390261
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 84268223678430046}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f6d7fe951e02a045ac7ed1f84b574b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::junklite.EnemyContactDamage
-  knockback: {x: 7, y: 1.5}
-  hitstun: 0.2
-  shoveCooldown: 1
-  shoveDamage: 3
-  shoveClipDuration: 0.25
-  shoveImpactDelay: 0.08
-  pushSpeedFraction: 0.95
-  pushRunTime: 1.5
-  minOverlap: 0.02
-  bodyCollider: {fileID: 0}
-  groundedOnly: 1
 --- !u!114 &1209550452432596333
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -673,7 +650,7 @@ MeshRenderer:
   m_DynamicOccludee: 0
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 0
+  m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
@@ -682,7 +659,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 3
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 2782f4d5986aadd42825895db5a05f28, type: 2}

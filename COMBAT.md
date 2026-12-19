@@ -21,7 +21,7 @@ Input (GameInputManager)
   │                                                                          ─► SkeletonGhost trail, PlayerDashStrike
   ├─ Parry ───► ParryHandler.BeginParry
   ├─ Special ─► PlayerPush.TryPush
-  └─ Mod 1–4 ─► ModManager ─► ModExecutionRunner ─► ActiveModData.ExecuteAbility
+  └─ Mod 1 ───► ModManager ─► ModExecutionRunner ─► ActiveModData.ExecuteAbility (the one equipment slot)
 
 Incoming hit ─► PlayerCharacter.ReceiveDamage: parry ► i-frames/dash ► shield ► Damageable
 ```
@@ -38,7 +38,7 @@ Incoming hit ─► PlayerCharacter.ReceiveDamage: parry ► i-frames/dash ► s
 | **Wind-up hold** | (part of a swing) | `Player/SpineAnimationController.cs` | `MeleeComboStep.windupHold` / `windupAt` / `windupIgnoreClipEvents` / `windupReleaseSpeed`, `WeaponAttackExecutor.cs` (`AttackHoldTiming`) | Pauses the clip mid-swing, then releases. The hit window moves with the pause. See **Wind-up** below. |
 | **Squash & stretch** | (auto on wind-up) | `Player/SpineAnimationController.cs` (region *Wind-up Squash & Stretch*) | DOTween | Squishes the rig on the pause, stretches it on release, then springs back. See **Squash & stretch** below. |
 | **Combat focus (soft lock)** | (auto on side swings) | `Player/PlayerCombatFocus.cs` | `CombatFocusSelector.cs`, `FocusMarker.cs` (+ `Focus Marker.prefab`), `Weapons/LungeWarp.cs` | Picks the enemy on the side she swings toward and warps the lunge to reach it. Never turns her around. |
-| **Dash** | Dash | `Character/Character2D5Controller.cs` (`Dash`) | `Player/PlayerCharacter.cs` (`PerformDash`, `HandleDashStarted/Ended`), `PlayerState.SetDashing`, Spine `SkeletonGhost` | Fast burst along the lane (0.2 s, cooldown 1 s, air dash on). **I-frames for the whole dash:** `SetDashing(true)` → `SetVulnerable(false)`, so every normal and unparryable hit is rejected as `Invulnerable`. It also dodges the Brute grab. Only `DamageRequest.Forced` (kill zones, fall recovery, grab throw damage, dev tools) goes through. `SkeletonGhost` draws the after-image trail, `SpriteSmearDriver` stretches the body along the dash (smear), and a dash burst particle and trail play too. Can cancel an attack's recovery (buffered). |
+| **Dash** | Dash | `Character/Character2D5Controller.cs` (`Dash`) | `Player/PlayerCharacter.cs` (`PerformDash`, `HandleDashStarted/Ended`), `PlayerState.SetDashing`, Spine `SkeletonGhost` | Fast burst along the lane (0.2 s, cooldown 1 s, air dash on). **I-frames for the whole dash:** `SetDashing(true)` → `SetVulnerable(false)`, so every normal and unparryable hit is rejected as `Invulnerable`. It also dodges the Brute grab. Only `DamageRequest.Forced` (kill zones, fall recovery, grab throw damage, dev tools) goes through. `SkeletonGhost` draws the after-image trail, `DashStreaks` trails pixel rows behind her, and a dash burst particle and trail play too. Can cancel an attack's recovery (buffered). |
 | **Dash Strike** (upgrade) | Dash | `Player/PlayerDashStrike.cs` | `WeaponDamageResolver.cs`, `WeaponManager` (hit report), `PlayerCharacter.ApplyUpgrades` | While dashing, enemies she passes through take one hit each. Hits charge mods like weapon hits. Enabled when the upgrade is owned. |
 | **Parry** | Parry | `Player/ParryHandler.cs` | `PlayerCharacter.ReceiveDamage`, `SpineAnimationController` (`Perry_1` / `Perry_2`), `New Enemies/AttackTellView.cs` | Opens a 0.25 s window. Cancels any ground attack or combo-string hold at any point (`WeaponManager.CancelForParry`). A hit inside it is rejected as `Parried`. Then: hit clip, hitstop, sparks, shake, rumble, slow motion, nearby enemies pushed and stunned (attacker full, others half). Red, shaking tells are **unparryable** (`DamageRequest.AsUnparryable`, e.g. the Brute grab): dash those instead. |
 | **Push** | Special | `Player/PlayerPush.cs` | Enemy knockback API (same as parry push) | Shoves enemies in front away. No damage. |
@@ -122,19 +122,23 @@ Player defenses, in order (`PlayerCharacter.ReceiveDamage`):
 | Hitstop, camera shake, rumble, FOV kick | `Managers/FeedbackManager.cs`, called by `WeaponManager` per hit. Per-step weight: `MeleeComboStep.feel` (0 = WeaponManager default). |
 | Attack clips, blends, hurt and parry clips | `Player/SpineAnimationController.cs` (see `SpineAnimationController.md`) |
 | Dash trail | Spine `SkeletonGhost` on each skeleton (`PlayerCharacter.SkeletonGhostActivation`) |
-| Dash smear | `Rendering/SpriteSmearDriver.cs` on `Cass_R`/`Cass_L` (listens to `OnDashStarted/Ended`; `Pulse()`/`SetActive()` for other moves). Look: sliders on `Cas_R/L_Material_Smear.mat` (strength, max length, falloff, noise, HDR tail tint). Rollback: untick `SkeletonRendererCustomMaterials` on the skeleton. |
+| Dash pixel streaks | `Rendering/DashStreaks.cs` on `BODY SPINE/Dash Streaks`: Max Length, Release Time, Noise Fps. Look: `Cassidy1/Cas_DashStreaks.mat` (density, row height, breakup, colours). Where streaks come from: paint `Cas_R/L_SmearMask.png` (black = none) |
+| Blade arc | `Rendering/BladeArc.cs` on `Cass_R/Blade Arc` and `Cass_L/Blade Arc`: Life, Inner Radius, Reach, Clips. Look: `Cassidy1/Cas_BladeArc.mat` (width, edge, scratches, colours). Mantis 1 and 3 only; Mantis 2 keeps its drawn stab slash |
+| Old vertex smear (parked) | `SpriteSmearDriver` + `SkeletonRendererCustomMaterials` on `Cass_R`/`Cass_L`, both disabled |
 | Enemy attack tells (parryable / unparryable) | `New Enemies/AttackTellView.cs` |
 
-## Mods
+## Mods (CMA)
+
+CMA is the mod system: one **equipment** slot (code: `ActiveModData`, fired by Mod 1, infinite durability) and up to four **mod** slots (code: `PassiveModData`, 2 at start, the Mod Slot upgrades add two). See `PROGRAMMER_AND_DESIGNER_GUIDE.md`.
 
 | Piece | Script |
 |---|---|
-| Slots and activation | `Mods/ModManager.cs` (Mod 1–4 inputs) |
+| Slots and activation | `Mods/ModManager.cs` (`EquipmentSlots` = 1, Mod 1 input; mod slots via `ApplyUnlockedSlots`) |
 | Runtime state (charges, cooldown, durability) | `Mods/ModInstance.cs`, one per slot. Mod assets are read-only. |
 | Long abilities (owner, cancel, cleanup) | `Mods/ModExecutionRunner.cs` |
-| Base types | `Mods/ModData.cs`, `PassiveModData.cs` (always on, on-hit hooks), `ActiveModData.cs` (charges from hits, then activate) |
-| Passives | `FireModData.cs`, `ElectricModData.cs` (chain zap), `LifestealMod.cs` (heal from applied damage), `PogoModData.cs` |
-| Actives | `Active Mods/EnergyWaveMod.cs` (+ `EnergyWavePulse.cs`; **Stun Chance** / **Stun Duration** leave a dragged enemy stunned when dropped, bosses resist), `PhantomStrikeMod.cs` (aerial slam, charges reset when hurt), `DontBlinkMod.cs` (blink behind the enemy), `SocialDistanceMod.cs` (radial push) |
+| Base types | `Mods/ModData.cs`, `PassiveModData.cs` (mods: always on, on-hit hooks), `ActiveModData.cs` (equipment: charges from hits, then activate; **Infinite Durability** flag) |
+| Mods | `FireModData.cs`, `ElectricModData.cs` (chain zap), `LifestealMod.cs` (heal from applied damage), `PogoModData.cs` |
+| Equipment | `Active Mods/EnergyWaveMod.cs` (+ `EnergyWavePulse.cs`; **Stun Chance** / **Stun Duration** leave a dragged enemy stunned when dropped, bosses resist), `PhantomStrikeMod.cs` (aerial slam, charges reset when hurt), `DontBlinkMod.cs` (blink behind the enemy), `SocialDistanceMod.cs` (radial push) |
 | Pickups | `Mods/WorldModPickup.cs` |
 
 ## State and locks

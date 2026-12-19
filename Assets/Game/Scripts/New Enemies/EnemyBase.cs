@@ -62,11 +62,18 @@ namespace junklite
             if (wasAlive && !IsAlive && result.WasApplied && experienceReward > 0 && request.Source != null)
             {
                 var owner = request.Source.GetComponentInParent<PlayerRuntimeStats>(true);
-                owner?.Progression?.AddExperience(experienceReward);
+                // Kill XP drops as orbs that grant it as they reach the player (instant outside Play Mode).
+                if (owner != null) XpOrbSystem.Award(owner.Progression, experienceReward, RewardDropPosition(), owner);
                 if (upgradePointReward > 0 && owner != null)
                     owner.Upgrades?.TryCollectPoints($"{gameObject.scene.name}/{gameObject.name}", upgradePointReward);
             }
             return result;
+        }
+
+        /// <summary>Where kill-XP orbs appear: the body collider's centre, else a little above the pivot.</summary>
+        protected virtual Vector3 RewardDropPosition()
+        {
+            return TryGetComponent(out Collider body) && body.enabled ? body.bounds.center : transform.position + Vector3.up;
         }
 
         public void Heal(float amount)

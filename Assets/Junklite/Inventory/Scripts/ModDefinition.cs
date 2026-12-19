@@ -63,7 +63,7 @@ namespace Junklite.Inventory
         /// <summary>JunkLite: the game flags a freshly picked-up mod as new, and clears it once it has been seen.</summary>
         public void SetNew(bool value) => markAsNew = value;
 
-        public string TypeLabel => hybrid ? "Active / Passive" : type == ModType.Active ? "Active" : "Passive";
+        public string TypeLabel => hybrid ? "Equipment / Mod" : type == ModType.Active ? "Equipment" : "Mod";
 
         // Durability, set by the game while it runs (not saved): the points left, the max, and what one use costs.
         float durability;

@@ -101,7 +101,7 @@ namespace junklite
                         _ => $"UNLOCKS  {effect.ability}".ToUpperInvariant(),
                     };
                 case UpgradeEffectKind.ModSlot:
-                    return effect.slotKind == ModSlotKind.Active ? "+1  ACTIVE MOD SLOT" : "+1  PASSIVE MOD SLOT";
+                    return "+1  MOD SLOT";
                 default:
                     string stat = effect.stat switch
                     {

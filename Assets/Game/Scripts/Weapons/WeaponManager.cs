@@ -226,6 +226,8 @@ namespace junklite
         /// <summary>Raised only after damage is applied. The float is the actual applied damage.</summary>
         public event Action<EnemyCharacter, float> OnEnemyHit;
         public event Action OnEnvironmentHit;
+        /// <summary>Raised when a melee swing's hit window opens (after wind-up and hit delay). Visual hook only (e.g. SpriteSmearDriver).</summary>
+        public event Action<AttackDirection, WeaponData> AttackSwing;
 
         #endregion
 
@@ -274,7 +276,8 @@ namespace junklite
                 (enemy, damage) => OnEnemyHit?.Invoke(enemy, damage),
                 () => OnEnvironmentHit?.Invoke(),
                 PlayHitFeedback,
-                WarpHitDelay);
+                WarpHitDelay,
+                (dir, weapon) => AttackSwing?.Invoke(dir, weapon));
 
             EnsureCombatState();
         }

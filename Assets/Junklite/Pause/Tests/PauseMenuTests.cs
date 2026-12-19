@@ -138,7 +138,7 @@ namespace Junklite.Pause.Tests
             Assert.That(Q<Label>("count-linked").text, Is.EqualTo($"{inventory.EquippedCount}/6"));
             Assert.That(Q<Label>("count-storage").text, Is.EqualTo($"{inventory.StoredCount}/{inventory.Capacity}"));
             Assert.That(Q<Label>("count-elite").text, Is.EqualTo(inventory.All.Count(m => m.Rarity == ModRarity.Elite).ToString()));
-            Assert.That(Q("build-tiles")[0].ClassListContains("build-tile--empty"), Is.EqualTo(inventory.GetEquipped(ModSlot.Z) == null));
+            Assert.That(Q("build-tiles")[0].ClassListContains("build-tile--empty"), Is.EqualTo(inventory.GetEquipped(ModSlot.Equipment) == null));
         }
 
         IEnumerator OpenMenu()

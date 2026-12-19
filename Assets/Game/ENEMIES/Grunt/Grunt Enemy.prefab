@@ -4867,7 +4867,6 @@ GameObject:
   - component: {fileID: 7064889283224114841}
   - component: {fileID: 7175537524496898637}
   - component: {fileID: 7469832150642187350}
-  - component: {fileID: 8436150918273645190}
   - component: {fileID: 3406252894782049810}
   m_Layer: 14
   m_Name: Grunt Enemy
@@ -5128,7 +5127,8 @@ MonoBehaviour:
   flashAmount: 0.8
   normalAmount: 1
   isSpine: 1
-  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashColor: {r: 0.5154415, g: 0.8812762, b: 0.9339623, a: 1}
+  overlayIntensity: 6.5
 --- !u!82 &5797087784591584072
 AudioSource:
   m_ObjectHideFlags: 0
@@ -5435,29 +5435,6 @@ MonoBehaviour:
   boldAfterQuietSeconds: 3
   normalHandoffDelay: 0.25
   boldHandoffDelay: 0.1
---- !u!114 &8436150918273645190
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1538827558492864467}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f6d7fe951e02a045ac7ed1f84b574b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::junklite.EnemyContactDamage
-  knockback: {x: 9, y: 2}
-  hitstun: 0.2
-  shoveCooldown: 1
-  shoveDamage: 3
-  shoveClipDuration: 0.25
-  shoveImpactDelay: 0.08
-  pushSpeedFraction: 0.95
-  pushRunTime: 1.5
-  minOverlap: 0.02
-  bodyCollider: {fileID: 0}
-  groundedOnly: 1
 --- !u!114 &3406252894782049810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5527,7 +5504,7 @@ MeshRenderer:
   m_DynamicOccludee: 0
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 0
+  m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
@@ -5536,7 +5513,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 2
+  m_RenderingLayerMask: 3
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: e2249d82d4d71f845b69dac87693d621, type: 2}

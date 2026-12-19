@@ -147,6 +147,7 @@ namespace junklite
         private readonly Action environmentHit;
         private readonly Action<MeleeWeaponData.MeleeComboStep> playHitFeedback;
         private readonly Func<string, float, float> warpHitDelay;
+        private readonly Action<AttackDirection, WeaponData> swingStarted;
         private readonly HashSet<int> processedReceivers = new();
 
         public WeaponAttackExecutor(
@@ -161,7 +162,8 @@ namespace junklite
             Action<EnemyCharacter, float> enemyHitApplied,
             Action environmentHit,
             Action<MeleeWeaponData.MeleeComboStep> playHitFeedback,
-            Func<string, float, float> warpHitDelay = null)
+            Func<string, float, float> warpHitDelay = null,
+            Action<AttackDirection, WeaponData> swingStarted = null)
         {
             this.coroutineHost = coroutineHost;
             this.motion = motion;
@@ -175,6 +177,7 @@ namespace junklite
             this.environmentHit = environmentHit;
             this.playHitFeedback = playHitFeedback;
             this.warpHitDelay = warpHitDelay;
+            this.swingStarted = swingStarted;
         }
 
         public Execution Prepare(WeaponAttackExecutionRequest request)
@@ -277,6 +280,8 @@ namespace junklite
 
             if (!execution.IsActive)
                 yield break;
+
+            swingStarted?.Invoke(request.Direction, request.WeaponData);
 
             bool isPiercing = step.piercing;
             float radius = step.hitRadius + request.FallbackRadius;

@@ -305,12 +305,12 @@
   transition: border-color var(--focus), opacity 160ms;
 }
 
-.socket--z { left: 656px; top: 264px; }
-.socket--x { left: 688px; top: 434px; }
-.socket--c { left: 688px; top: 604px; }
-.socket--v { left: 656px; top: 774px; }
-.socket--passive1 { left: 84px; top: 474px; }
-.socket--passive2 { left: 84px; top: 644px; }
+/* CMA: the one equipment slot, alone on the right; the four mod slots on the left. */
+.socket--equipment { left: 688px; top: 519px; }
+.socket--passive1 { left: 84px; top: 304px; }
+.socket--passive2 { left: 84px; top: 474px; }
+.socket--passive3 { left: 84px; top: 644px; }
+.socket--passive4 { left: 84px; top: 814px; }
 
 .socket__art {
   position: absolute;
