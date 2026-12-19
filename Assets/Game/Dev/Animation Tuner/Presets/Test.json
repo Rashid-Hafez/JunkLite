@@ -1,7 +1,7 @@
 {
     "version": 1,
     "name": "Test",
-    "savedAt": "2026-12-09 16:47",
+    "savedAt": "2026-12-17 21:55",
     "values": [
         {
             "key": "attackHoldDuration",
@@ -17,7 +17,7 @@
         },
         {
             "key": "attackMixOutDelay",
-            "value": 0.10000000149011612
+            "value": 0.20000000298023225
         },
         {
             "key": "attackOverwrite",
@@ -29,7 +29,7 @@
         },
         {
             "key": "attackToAttackBlend",
-            "value": 0.05000000074505806
+            "value": 0.0
         },
         {
             "key": "dashExitBlend",
