@@ -432,7 +432,7 @@ namespace junklite
         // Interrupted mid-hold (hurt, dash, death): ease back instead of staying squashed.
         private void SettleSquashIfIdle()
         {
-            if (squashScale == Vector2.one || attackHoldRemaining > 0f) return;
+            if (squashScale == Vector2.one || attackHoldRemaining > 0f || (attackActive && !attackStrikePhase)) return;
             if (squashTween != null && squashTween.IsActive() && squashTween.IsPlaying()) return;
             PlaySquash(Vector2.one, stretchSettleTime, false);
         }
@@ -926,9 +926,12 @@ namespace junklite
         // Every way an attack ends comes through here, so a paused Hold can't outlive its swing.
         private void ClearCurrentAttack()
         {
-            if (attackHoldRemaining > 0f && currentAttackEntry != null)
+            if ((attackHoldRemaining > 0f || !attackStrikePhase) && currentAttackEntry != null)
                 currentAttackEntry.TimeScale = attackBaseTimeScale;
             attackHoldRemaining = 0f;
+            attackStrikePhase = true;
+            attackSplitAt = -1f;
+            currentAttackTiming = default;
             attackActive = false;
             currentAttackEntry = null;
             currentAttackClip = null;
@@ -1134,6 +1137,24 @@ namespace junklite
             public float hitboxOnAt;
             [Min(0f), Tooltip("Only for clips with no 'HitboxOff' event: clip seconds where the hitbox closes. 0 = at the clip's end.")]
             public float hitboxOffAt;
+            [Min(0f), Tooltip("Playback speed (times the attack speed) before Speed Split: below 1 = a slower wind-up, with a squash. 0 or 1 = normal.")]
+            public float windupSpeed;
+            [Min(0f), Tooltip("Playback speed (times the attack speed) from Speed Split on: above 1 = it snaps forward, with a stretch. 0 or 1 = normal.")]
+            public float strikeSpeed;
+            [Range(0f, 1f), Tooltip("Where the clip switches from Windup Speed to Strike Speed, as a fraction of its length (0.5 = halfway).")]
+            public float speedSplit;
+
+            [Min(0f), Tooltip("Times the Wind-up Squash & Stretch amount on this clip (holds and speed ramp). 0 or 1 = as set there; 3 = three times as strong.")]
+            public float squashStrength;
+
+            [Min(0f), Tooltip("Ground string only: extra seconds after this clip before the next hit can start (a beat before " +
+                              "the finisher). The input buffer and string window grow by the same amount. 0 = none.")]
+            public float nextHitDelay;
+
+            public float SquashStrength => squashStrength > 0f ? squashStrength : 1f;
+            public float WindupSpeed => windupSpeed > 0f ? windupSpeed : 1f;
+            public float StrikeSpeed => strikeSpeed > 0f ? strikeSpeed : 1f;
+            public bool HasSpeedRamp => !Mathf.Approximately(WindupSpeed, 1f) || !Mathf.Approximately(StrikeSpeed, 1f);
         }
 
         /// <summary>Real-time marks of one attack clip, from its Spine events and its AttackClipTiming.</summary>
@@ -1163,6 +1184,10 @@ namespace junklite
         private readonly Dictionary<Spine.Animation, ClipEvents> clipEventsCache = new();
         private float attackHoldRemaining;
         private string currentAttackClip;
+        // Speed ramp of the current clip: windup speed until attackSplitAt (clip seconds), then strike speed.
+        private AttackClipTiming currentAttackTiming;
+        private float attackSplitAt = -1f;
+        private bool attackStrikePhase = true;
         // Clip seconds of the table's fallback hitbox open / close for the current clip; negative = none.
         private float hitboxFallbackOnAt = -1f;
         private float hitboxFallbackOffAt = -1f;
@@ -1291,14 +1316,18 @@ namespace junklite
             float RealTime(float clipTime)
             {
                 const float Step = 1f / 240f;
-                float c = 0f, real = 0f, slowLeft = 0f;
+                float splitAt = timing.HasSpeedRamp ? timing.speedSplit * events.Duration : -1f;
+                float c = 0f, real = 0f, slowLeft = 0f, step;
                 int hi = 0, oi = 0;
-                while (c < clipTime)
+                while (clipTime - c > 1e-5f)
                 {
                     while (hi < events.Holds.Count && events.Holds[hi] <= c) { slowLeft = hold; hi++; }
                     while (oi < events.Ons.Count && events.Ons[oi] <= c) { if (holdSlowEndsAtHit) slowLeft = 0f; oi++; }
-                    float speed = scale * (slowLeft > 0f ? holdSlowSpeed : 1f);
-                    float step = Mathf.Min(Step, (clipTime - c) / speed);
+                    float phase = splitAt >= 0f && c < splitAt ? timing.WindupSpeed : timing.StrikeSpeed;
+                    float speed = scale * phase * (slowLeft > 0f ? holdSlowSpeed : 1f);
+                    if (splitAt > c) step = Mathf.Min(Step, (splitAt - c) / speed + 1e-5f);
+                    else step = Step;
+                    step = Mathf.Min(step, (clipTime - c) / speed);
                     c += speed * step;
                     real += step;
                     slowLeft -= step;
@@ -1319,6 +1348,41 @@ namespace junklite
             hitboxesExpected = known ? Mathf.Max(1, events.Ons.Count) : 1;
             if (!known || events.Ons.Count == 0) hitboxFallbackOnAt = timing.hitboxOnAt;
             if ((!known || events.Offs.Count == 0) && timing.hitboxOffAt > 0f) hitboxFallbackOffAt = timing.hitboxOffAt;
+
+            currentAttackTiming = timing;
+            attackSplitAt = timing.HasSpeedRamp && known ? timing.speedSplit * events.Duration : -1f;
+            attackStrikePhase = attackSplitAt <= 0f;
+            ApplyAttackTimeScale();
+            if (!attackStrikePhase && timing.WindupSpeed < 1f)
+                PlaySquash(AttackSquash(holdSquashScale), holdSquashTime, false);
+        }
+
+        /// <summary>The clip's Next Hit Delay (seconds, before the attack-speed upgrade). 0 when not in the table.</summary>
+        public float NextHitDelayFor(string clip) =>
+            TryGetClipTiming(clip, out AttackClipTiming timing) ? timing.nextHitDelay : 0f;
+
+        /// <summary>Clip seconds into the current attack when it is <paramref name="clip"/>, else -1.</summary>
+        public float AttackClipTimeFor(string clip) =>
+            attackActive && currentAttackEntry != null && currentAttackClip == clip ? currentAttackEntry.AnimationTime : -1f;
+
+        /// <summary>Clip seconds of the clip's first hitbox (event, else the table's fallback), or -1 when unknown.</summary>
+        public float FirstHitboxClipTime(string clip)
+        {
+            if (!TryGetClipEvents(clip, out ClipEvents events)) return -1f;
+            if (events.Ons.Count > 0) return events.Ons[0];
+            TryGetClipTiming(clip, out AttackClipTiming timing);
+            return Mathf.Min(timing.hitboxOnAt, events.Duration);
+        }
+
+        // The squash/stretch amount scaled by the current clip's Squash Strength.
+        private Vector2 AttackSquash(Vector2 scale) => Vector2.one + (scale - Vector2.one) * currentAttackTiming.SquashStrength;
+
+        // One place sets the swing's speed: attack speed x ramp phase x Hold slow-down.
+        private void ApplyAttackTimeScale()
+        {
+            if (currentAttackEntry == null) return;
+            float phase = attackStrikePhase ? currentAttackTiming.StrikeSpeed : currentAttackTiming.WindupSpeed;
+            currentAttackEntry.TimeScale = attackBaseTimeScale * phase * (attackHoldRemaining > 0f ? holdSlowSpeed : 1f);
         }
 
         private void OpenHitbox()
@@ -1337,9 +1401,9 @@ namespace junklite
             float seconds = HoldSecondsFor(currentAttackClip);
             if (entry != currentAttackEntry || seconds <= 0f) return;
 
-            entry.TimeScale = attackBaseTimeScale * holdSlowSpeed;
             attackHoldRemaining = seconds;
-            PlaySquash(holdSquashScale, holdSquashTime, false);
+            ApplyAttackTimeScale();
+            PlaySquash(AttackSquash(holdSquashScale), holdSquashTime, false);
         }
 
         // Gameplay delta: hit-stop and slow motion stretch the slow-down exactly as they stretch the clip.
@@ -1363,6 +1427,14 @@ namespace junklite
                 }
             }
 
+            if (entry != null && !attackStrikePhase && entry.AnimationTime >= attackSplitAt)
+            {
+                attackStrikePhase = true;
+                ApplyAttackTimeScale();
+                if (currentAttackTiming.StrikeSpeed > currentAttackTiming.WindupSpeed)
+                    PlaySquash(AttackSquash(releaseStretchScale), releaseStretchTime, true);
+            }
+
             if (attackHoldRemaining <= 0f)
             {
                 SettleSquashIfIdle();
@@ -1376,8 +1448,10 @@ namespace junklite
         private void EndAttackHold()
         {
             attackHoldRemaining = 0f;
-            if (currentAttackEntry != null) currentAttackEntry.TimeScale = attackBaseTimeScale;
-            PlaySquash(releaseStretchScale, releaseStretchTime, true);
+            ApplyAttackTimeScale();
+            // A pending speed-up plays its own stretch; a stretch now would be cut short.
+            if (attackStrikePhase || currentAttackTiming.WindupSpeed >= 1f)
+                PlaySquash(AttackSquash(releaseStretchScale), releaseStretchTime, true);
         }
 
         // Attack events count only on the current swing; parry clips carry their own and must not pause or hit.

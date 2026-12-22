@@ -1,5 +1,6 @@
 // Blade arc: a ribbon swept by the mantis blade (mesh built by BladeArc.cs). uv = (birth time, 0 base .. 1 tip).
-// Hard-edged crescent: widest at the blade, thinning with age, with pixel scratches inside. Snapped to art pixels.
+// Crescent: widest at the blade, thinning with age, with pixel scratches inside. Snapped to art pixels.
+// Opacity steps down from the cutting edge to the inner rim and fades out with age; an additive glow surrounds it.
 Shader "JunkLite/Player/Blade Arc"
 {
     Properties
@@ -15,6 +16,13 @@ Shader "JunkLite/Player/Blade Arc"
         _Taper("Taper With Age", Range(0.3, 4)) = 1.2
         _Scratches("Scratches", Range(0, 1)) = 0.55
         _ScratchRows("Scratch Rows", Range(3, 40)) = 16
+        [Header(Fade)]
+        _InnerAlpha("Opacity At Inner Rim", Range(0, 1)) = 0.3
+        _FadePower("Trail Fade (higher = fades sooner)", Range(0.2, 4)) = 1.4
+        _AlphaSteps("Pixel Opacity Steps (0 = smooth)", Range(0, 12)) = 5
+        [Header(Glow)]
+        [HDR] _GlowColor("Glow", Color) = (0.15, 1.4, 1.8, 1)
+        _GlowWidth("Glow Width (needs Glow Margin on Blade Arc)", Range(0, 0.6)) = 0.14
         [Header(Depth)]
         _DepthPull("Depth Pull (world units, + = in front of body, - = behind the pixel art)", Float) = -0.2
     }
@@ -25,7 +33,7 @@ Shader "JunkLite/Player/Blade Arc"
         {
             Name "BladeArc"
             Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha, Zero One
+            Blend One OneMinusSrcAlpha, Zero One   // premultiplied: core is alpha-blended, glow is additive
             ZWrite Off ZTest LEqual Cull Off
 
             HLSLPROGRAM
@@ -36,7 +44,9 @@ Shader "JunkLite/Player/Blade Arc"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _EdgeColor, _BodyColor, _TailColor;
+            half4 _GlowColor;
             float _Alpha, _Width, _EdgeWidth, _Taper, _Scratches, _ScratchRows, _DepthPull;
+            float _InnerAlpha, _FadePower, _AlphaSteps, _GlowWidth;
             CBUFFER_END
             float4 _ArcState;   // x = now (same clock as uv.x), y = life, z = art pixels per local unit, w = seed
 
@@ -70,19 +80,41 @@ Shader "JunkLite/Player/Blade Arc"
                     uv += clamp(d, -0.25, 0.25);
                 }
 
-                float age = uv.x, y = uv.y;
+                float age = uv.x, y = uv.y;          // y: 0 inner vertex, 1 blade tip, > 1 glow margin past the tip
                 clip(min(age + 0.1, 1 - age));
-                float width = _Width * pow(saturate(1 - age), _Taper);
-                float depth = (1 - y) / max(width, 1e-3);                 // 0 = cutting edge, 1 = inner rim
-                clip(min(1 - depth, depth + 0.02));
+                float life = saturate(1 - age);
+                float fade = pow(life, _FadePower) * _Alpha;
+                float width = max(_Width * pow(life, _Taper), 1e-3);
+                float depth = (1 - y) / width;                          // < 0 past the edge, 0..1 crescent, > 1 inside
 
-                float row = floor(y * _ScratchRows);
-                float scratch = Hash(float2(row + 5, _ArcState.w + 3));
-                if (depth > 0.25 && scratch < _Scratches * saturate(age * 1.5 + depth * 0.6 - 0.2)) discard;
-
-                half3 col = (1 - y) < _EdgeWidth * (1 - age) ? _EdgeColor.rgb
-                    : lerp(_BodyColor.rgb, _TailColor.rgb, floor(saturate(age * 0.7 + depth * 0.5) * 4) / 4);   // hard colour steps
-                return half4(col, _Alpha);
+                half3 col = 0; half a = 0; half glow = 0;
+                bool core = depth >= 0 && depth <= 1;
+                if (core)
+                {
+                    float row = floor(y * _ScratchRows);
+                    float scratch = Hash(float2(row + 5, _ArcState.w + 3));
+                    core = !(depth > 0.25 && scratch < _Scratches * saturate(age * 1.5 + depth * 0.6 - 0.2));
+                }
+                if (core)
+                {
+                    col = (1 - y) < _EdgeWidth * (1 - age) ? _EdgeColor.rgb
+                        : lerp(_BodyColor.rgb, _TailColor.rgb, floor(saturate(age * 0.7 + depth * 0.5) * 4) / 4);   // hard colour steps
+                    a = lerp(1, _InnerAlpha, depth);
+                }
+                else
+                {
+                    float d = depth < 0 ? -depth * width : max(depth - 1, 0) * width;   // distance to the crescent in y units
+                    glow = _GlowWidth > 0 ? saturate(1 - d / _GlowWidth) : 0;
+                    glow *= glow;
+                }
+                if (_AlphaSteps >= 1)
+                {
+                    a = ceil(a * _AlphaSteps) / _AlphaSteps;
+                    glow = floor(glow * _AlphaSteps + 0.5) / _AlphaSteps;
+                }
+                a *= fade; glow *= fade;
+                if (a + glow <= 0.002) discard;
+                return half4(col * a + _GlowColor.rgb * glow, a);
             }
             ENDHLSL
         }

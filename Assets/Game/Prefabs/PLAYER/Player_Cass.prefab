@@ -992,10 +992,11 @@ MonoBehaviour:
   bladeSlots:
   - LeftForearm
   - RightForearm
-  life: 0.11
+  life: 0.3
   minTipSpeed: 20
   innerRadius: 0.35
   reach: 1.05
+  glowMargin: 0.2
   sampleStep: 0.005
 --- !u!1 &3569891202695748256
 GameObject:
@@ -7209,66 +7210,126 @@ MonoBehaviour:
   attackOverwrite: 1
   attackMix: 0
   attackToAttackBlend: 0
-  attackMixOut: 0.1
-  attackMixOutDelay: 0.2
+  attackMixOut: 0.2
+  attackMixOutDelay: 0
   fistAttackTimeScale: 1.5
-  weaponAttackTimeScale: 1.7
+  weaponAttackTimeScale: 1
   downAttackTimeScale: 2
-  holdSlowSpeed: 0.4
+  holdSlowSpeed: 0.3
   holdSlowEndsAtHit: 0
   attackClipTimings:
   - clip: Attack_Punch_Mantis_1
     holdSeconds: 0
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Punch_Mantis_2
-    holdSeconds: 0.3
+    holdSeconds: 0.2
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 1
+    strikeSpeed: 1.6
+    speedSplit: 0.25
+    squashStrength: 4
+    nextHitDelay: 0
   - clip: Attack_Punch_Mantis_3
-    holdSeconds: 0.3
+    holdSeconds: 0.17
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0.15
   - clip: Attack_Punch_Mantis_4
     holdSeconds: 0
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0.6
+    strikeSpeed: 1.5
+    speedSplit: 0.228
+    squashStrength: 4
+    nextHitDelay: 1
   - clip: Attack_Punch_Combo_1
     holdSeconds: 0.12
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Punch_Combo_2
     holdSeconds: 0.12
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Punch_Combo_3
     holdSeconds: 0.12
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Up
     holdSeconds: 0.15
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Air_Combo_1
     holdSeconds: 0
     hitboxOnAt: 0.16
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Air_Combo_2
     holdSeconds: 0
     hitboxOnAt: 0.22
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Air_Combo_3
     holdSeconds: 0
     hitboxOnAt: 0.32
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   - clip: Attack_Down
     holdSeconds: 0
     hitboxOnAt: 0
     hitboxOffAt: 0
+    windupSpeed: 0
+    strikeSpeed: 0
+    speedSplit: 0
+    squashStrength: 0
+    nextHitDelay: 0
   windupSquash: 1
   holdSquashScale: {x: 1.02, y: 0.98}
   releaseStretchScale: {x: 0.98, y: 1.02}
-  holdSquashTime: 0.06
+  holdSquashTime: 0.08
   releaseStretchTime: 0.05
   stretchSettleTime: 0.12
   forceOverrideGroundedHoldDuration: 0.4
@@ -7612,10 +7673,11 @@ MonoBehaviour:
   bladeSlots:
   - LeftForearm
   - RightForearm
-  life: 0.11
+  life: 0.3
   minTipSpeed: 20
   innerRadius: 0.35
   reach: 1.05
+  glowMargin: 0.2
   sampleStep: 0.005
 --- !u!1 &7731008412055129001
 GameObject:

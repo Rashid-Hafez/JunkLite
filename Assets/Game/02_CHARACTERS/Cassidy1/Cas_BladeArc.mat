@@ -26,15 +26,20 @@ Material:
     m_Ints: []
     m_Floats:
     - _Alpha: 1
+    - _AlphaSteps: 5
     - _DepthPull: -0.2
     - _EdgeWidth: 0.1
+    - _FadePower: 1.4
+    - _GlowWidth: 0.14
+    - _InnerAlpha: 0.3
     - _ScratchRows: 16
     - _Scratches: 0.55
-    - _Taper: 1.2
+    - _Taper: 0.8
     - _Width: 0.6
     m_Colors:
     - _BodyColor: {r: 0.35, g: 2, b: 1.9, a: 1}
     - _EdgeColor: {r: 3.2, g: 4.2, b: 4.2, a: 1}
+    - _GlowColor: {r: 0.15, g: 1.4, b: 1.8, a: 1}
     - _TailColor: {r: 0.05, g: 0.45, b: 0.6, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

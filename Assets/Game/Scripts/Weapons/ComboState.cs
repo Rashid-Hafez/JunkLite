@@ -181,6 +181,12 @@ namespace junklite
             comboActive = true;
         }
 
+        /// <summary>Keeps the combo alive this many seconds longer than its window (a beat before the next hit).</summary>
+        public void ExtendComboWindow(float seconds)
+        {
+            if (comboActive) comboTimer -= Mathf.Max(0f, seconds);
+        }
+
         public void OnAttackInterrupted()
         {
             onCooldown = false;

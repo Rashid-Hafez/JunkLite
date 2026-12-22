@@ -146,6 +146,9 @@ namespace junklite
 
         // Between hits of a grounded side string: pose held, movement locked, until the next hit or the window ends.
         private float stringHoldUntil = -1f;
+        // The completed hit's nextHitDelay: the next string hit can't start before this time.
+        private float nextHitReadyAt = -1f;
+        private bool InNextHitDelay => stringHoldUntil > 0f && Time.time < nextHitReadyAt;
 
         /// <summary>The string is waiting for its next hit (between hits, inside the combo window).</summary>
         public bool IsInStringHold => stringHoldUntil > 0f && !isAttacking;
@@ -274,7 +277,9 @@ namespace junklite
                 PlayHitFeedback,
                 () => spineController != null ? spineController.LatestHitboxWindow : 0,
                 () => spineController != null ? spineController.OpenHitboxWindow : 0,
-                (dir, weapon) => AttackSwing?.Invoke(dir, weapon));
+                (dir, weapon) => AttackSwing?.Invoke(dir, weapon),
+                clip => spineController != null ? spineController.AttackClipTimeFor(clip) : -1f,
+                clip => spineController != null ? spineController.FirstHitboxClipTime(clip) : -1f);
 
             EnsureCombatState();
         }
@@ -321,7 +326,7 @@ namespace junklite
                 }
             }
 
-            if (!isAttacking && combat != null && combat.CanAttack)
+            if (!isAttacking && combat != null && combat.CanAttack && !InNextHitDelay)
             {
                 hasBufferedInput = false;
                 // Side comes from the stick now, not when the press was buffered: spamming attack
@@ -397,7 +402,7 @@ namespace junklite
         {
             if (!EnsureCombatState()) return;
 
-            if (isAttacking || !combat.CanAttack)
+            if (isAttacking || !combat.CanAttack || InNextHitDelay)
             {
                 BufferAttack(moveInput, isGrounded);
                 return;
@@ -484,6 +489,7 @@ namespace junklite
                 lastUpAttackTime = Time.time;
 
             stringHoldUntil = -1f;
+            nextHitReadyAt = -1f;
             isAttacking = true;
             attackAnimationRequested = false;
             attackHitConfirmed = false;
@@ -582,7 +588,11 @@ namespace junklite
             // Mid-string: stay locked in the pose while the next hit may come.
             if (midString)
             {
-                stringHoldUntil = Time.time + ScaledComboWindow;
+                float pause = NextHitDelay(completedWeaponData, completedDirection, currentComboIndex, completedGrounded);
+                nextHitReadyAt = Time.time + pause;
+                stringHoldUntil = Time.time + ScaledComboWindow + pause;
+                if (hasBufferedInput) bufferTimer += pause;
+                completedCombatState?.ExtendComboWindow(pause);
                 return;
             }
 
@@ -678,6 +688,12 @@ namespace junklite
 
         private float ScaledCooldown => attackCooldown / attackSpeedMultiplier;
         private float ScaledComboWindow => comboWindow / attackSpeedMultiplier;
+
+        private float NextHitDelay(WeaponData data, AttackDirection dir, int comboIndex, bool grounded) =>
+            data is MeleeWeaponData melee && melee.TryGetMeleeStep(dir, comboIndex, grounded, out MeleeWeaponData.MeleeComboStep step)
+                && spineController != null
+                ? spineController.NextHitDelayFor(step.animationName) / attackSpeedMultiplier
+                : 0f;
 
         private void SyncCombatStateTimings()
         {

@@ -17,7 +17,7 @@ namespace JunkLite.Rendering
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class BladeArc : MonoBehaviour
     {
-        const int MaxSamples = 96;
+        const int MaxSamples = 256;
         const float SlowGrace = 0.035f; // clip seconds: swings ease almost to a stop at keyframes, which must not cut the arc
         static readonly int s_State = Shader.PropertyToID("_ArcState");
 
@@ -32,13 +32,15 @@ namespace JunkLite.Rendering
 
         [Header("Sweep")]
         [Tooltip("Seconds each part of the arc lives.")]
-        [SerializeField, Min(0.02f)] float life = 0.11f;
+        [SerializeField, Min(0.02f)] float life = 0.3f;
         [Tooltip("Blade tip speed (skeleton units per clip second) needed to draw. Filters wind-ups and idle drift.")]
         [SerializeField, Min(0f)] float minTipSpeed = 20f;
         [Tooltip("Where the ribbon starts between the elbow (0) and the tip (1).")]
         [SerializeField, Range(0f, 0.95f)] float innerRadius = 0.35f;
         [Tooltip("Stretches the arc past the real blade tip. 1 = exactly the tip.")]
         [SerializeField, Range(1f, 2f)] float reach = 1.05f;
+        [Tooltip("Extra ribbon past the blade tip for the glow, as a fraction of the ribbon length. Keep it >= the material's Glow Width.")]
+        [SerializeField, Range(0f, 1f)] float glowMargin = 0.2f;
         [Tooltip("Clip seconds between path samples.")]
         [SerializeField, Range(0.002f, 0.02f)] float sampleStep = 0.005f;
 
@@ -183,9 +185,9 @@ namespace JunkLite.Rendering
             if (sweep && m_Joined.Count < MaxSamples)
             {
                 m_Vertices.Add(Vector2.LerpUnclamped(elbow, tip, innerRadius));
-                m_Vertices.Add(Vector2.LerpUnclamped(elbow, tip, reach));
+                m_Vertices.Add(Vector2.LerpUnclamped(elbow, tip, reach + glowMargin * (reach - innerRadius)));
                 m_Uvs.Add(new Vector2(birth, 0f));
-                m_Uvs.Add(new Vector2(birth, 1f));
+                m_Uvs.Add(new Vector2(birth, 1f + glowMargin));
                 m_Joined.Add(blade.sweeping);
                 m_Owner.Add(index);
             }

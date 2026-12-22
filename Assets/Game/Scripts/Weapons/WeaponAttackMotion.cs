@@ -146,7 +146,8 @@ namespace junklite
         /// start, landing back at start height after <paramref name="duration"/> (the hit).
         /// Gravity is off during the arc; it drives both axes itself.
         /// </summary>
-        private const float LeapCatchUp = 2f;
+        // The speed ramp can make the second half ~2x the average speed: the cap sits above that.
+        private const float LeapCatchUp = 3f;
 
         public IEnumerator ApplyLeap(
             int executionId,
@@ -154,7 +155,8 @@ namespace junklite
             float distance,
             float height,
             float duration,
-            float startDelay = 0f)
+            float startDelay = 0f,
+            System.Func<float> progress = null)
         {
             if (!IsCurrent(executionId) || controller == null || duration <= 0f || height <= 0f)
                 yield break;
@@ -183,13 +185,22 @@ namespace junklite
 
             // Steer toward where the arc should be one frame from now, so physics-step lag and
             // frame hitches can't make her land late (after the hit) or short.
-            float elapsed = 0f;
-            while (elapsed < duration && IsCurrent(executionId))
+            // With a progress source the arc follows the clip (slow wind-up, fast strike); else it is timed.
+            float elapsed = 0f, lastP = 0f, s = 0f;
+            while (s < 1f && elapsed < duration * 2.5f && IsCurrent(executionId))
             {
                 float dt = Time.deltaTime;
                 if (dt > 0f) // hit-stop freezes the arc
                 {
-                    float s = Mathf.Clamp01((elapsed + dt) / duration);
+                    float p = progress != null ? progress() : -1f;
+                    if (p >= 0f)
+                    {
+                        s = Mathf.Clamp01(p + Mathf.Max(0f, p - lastP)); // one frame ahead, like the timed arc
+                        lastP = p;
+                        if (p >= 1f) s = 1f;
+                    }
+                    else if (progress != null && lastP > 0f) break;   // the clip stopped: so does the arc
+                    else s = Mathf.Clamp01((elapsed + dt) / duration);
                     Vector3 offset = controller.transform.position - origin;
                     float laneVelocity = Mathf.Clamp((laneDistance * s - Vector3.Dot(offset, right)) / dt, -maxLane, maxLane);
                     float upVelocity = Mathf.Clamp((4f * height * s * (1f - s) - Vector3.Dot(offset, up)) / dt, -maxUp, maxUp);

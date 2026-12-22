@@ -139,11 +139,21 @@ namespace junklite
                 {
                     Path = prefix + "holdSeconds",
                     Label = $"{clip} Hold",
-                    Help = $"Seconds {clip} pauses at each of its Hold events (Spine), planted, before the swing goes on. 0 = no pause.",
+                    Help = $"Seconds {clip} plays slowed (Hold Slow Speed) from each of its Hold events (Spine), planted. 0 = no slow-down.",
                     Kind = TuningFieldKind.Float,
                     Min = 0f,
                     Max = 1f
                 });
+                AddClipRow(section, prefix + "windupSpeed", $"{clip} Windup Speed",
+                    $"Playback speed of {clip} before Speed Split (times the attack speed). Below 1 = slower wind-up, with a squash. 0 or 1 = normal.", 0f, 2f);
+                AddClipRow(section, prefix + "strikeSpeed", $"{clip} Strike Speed",
+                    $"Playback speed of {clip} from Speed Split on. Above 1 = it snaps forward, with a stretch. 0 or 1 = normal.", 0f, 3f);
+                AddClipRow(section, prefix + "speedSplit", $"{clip} Speed Split",
+                    $"Where {clip} switches from Windup Speed to Strike Speed, as a fraction of its length (0.5 = halfway).", 0f, 1f);
+                AddClipRow(section, prefix + "squashStrength", $"{clip} Squash Strength",
+                    $"Times the Wind-up Squash & Stretch amount on {clip}. 0 or 1 = as set there.", 0f, 8f);
+                AddClipRow(section, prefix + "nextHitDelay", $"{clip} Next Hit Delay",
+                    $"Ground string only: extra seconds after {clip} before the next hit can start. The input buffer and string window grow by the same amount. 0 = none.", 0f, 0.5f);
 
                 if (target.ClipHasHitboxEvents(clip)) continue;
                 section.Fields.Add(new TuningField
@@ -167,6 +177,9 @@ namespace junklite
             }
             return section;
         }
+
+        private static void AddClipRow(TuningSection section, string path, string label, string help, float min, float max) =>
+            section.Fields.Add(new TuningField { Path = path, Label = label, Help = help, Kind = TuningFieldKind.Float, Min = min, Max = max });
 
         private static TuningSection StartSection(string header, List<TuningSection> sections)
         {

@@ -124,6 +124,9 @@ namespace junklite
         // Hit windows from the swing clip's Spine events: the latest window id, and the id open right now (0 = closed).
         private readonly Func<int> latestHitboxWindow;
         private readonly Func<int> openHitboxWindow;
+        // Clip seconds into the named attack clip (-1 when it isn't playing), and its first hitbox in clip seconds.
+        private readonly Func<string, float> attackClipTime;
+        private readonly Func<string, float> firstHitboxClipTime;
         private readonly Action<AttackDirection, WeaponData> swingStarted;
         private readonly HashSet<int> processedReceivers = new();
 
@@ -141,8 +144,12 @@ namespace junklite
             Action<MeleeWeaponData.MeleeComboStep> playHitFeedback,
             Func<int> latestHitboxWindow = null,
             Func<int> openHitboxWindow = null,
-            Action<AttackDirection, WeaponData> swingStarted = null)
+            Action<AttackDirection, WeaponData> swingStarted = null,
+            Func<string, float> attackClipTime = null,
+            Func<string, float> firstHitboxClipTime = null)
         {
+            this.attackClipTime = attackClipTime;
+            this.firstHitboxClipTime = firstHitboxClipTime;
             this.coroutineHost = coroutineHost;
             this.motion = motion;
             this.hitResolver = hitResolver;
@@ -157,6 +164,23 @@ namespace junklite
             this.latestHitboxWindow = latestHitboxWindow;
             this.openHitboxWindow = openHitboxWindow;
             this.swingStarted = swingStarted;
+        }
+
+        // The arc follows the clip: 0 when the leap starts, 1 at the first hitbox. So a clip that plays a slow
+        // wind-up then speeds up (AttackClipTiming speed ramp) carries the leap with it. Null = timed arc.
+        private Func<float> LeapProgress(string clip)
+        {
+            if (attackClipTime == null || firstHitboxClipTime == null) return null;
+            float onAt = firstHitboxClipTime(clip);
+            if (onAt <= 0f) return null;
+            float startAt = -1f;
+            return () =>
+            {
+                float t = attackClipTime(clip);
+                if (t < 0f) return -1f;
+                if (startAt < 0f) startAt = Mathf.Min(t, onAt - 0.001f);
+                return Mathf.Clamp01((t - startAt) / (onAt - startAt));
+            };
         }
 
         public Execution Prepare(WeaponAttackExecutionRequest request)
@@ -246,7 +270,8 @@ namespace junklite
                     distance,
                     step.leapHeight,
                     arriveBy,
-                    pushDelay));
+                    pushDelay,
+                    LeapProgress(step.animationName)));
             }
             else
             {
