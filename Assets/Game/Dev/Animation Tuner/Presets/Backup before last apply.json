@@ -1,0 +1,551 @@
+{
+    "version": 1,
+    "name": "Backup before last apply",
+    "savedAt": "2026-12-22 15:12",
+    "values": [
+        {
+            "key": "attackClipTimings.Array.data[0].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[0].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[0].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[0].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[0].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[0].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].hitboxOnAt",
+            "value": 0.3199999928474426
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[10].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].hitboxOnAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[11].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].holdSeconds",
+            "value": 0.20000000298023225
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].speedSplit",
+            "value": 0.5
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].squashStrength",
+            "value": 4.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].strikeSpeed",
+            "value": 1.600000023841858
+        },
+        {
+            "key": "attackClipTimings.Array.data[1].windupSpeed",
+            "value": 1.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].holdSeconds",
+            "value": 0.17000000178813935
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].nextHitDelay",
+            "value": 0.15000000596046449
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[2].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].speedSplit",
+            "value": 0.5
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].squashStrength",
+            "value": 4.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].strikeSpeed",
+            "value": 1.600000023841858
+        },
+        {
+            "key": "attackClipTimings.Array.data[3].windupSpeed",
+            "value": 0.6000000238418579
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].hitboxOnAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].holdSeconds",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[4].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].hitboxOnAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].holdSeconds",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[5].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].hitboxOnAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].holdSeconds",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[6].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].hitboxOnAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].holdSeconds",
+            "value": 0.15000000596046449
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[7].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].hitboxOnAt",
+            "value": 0.1599999964237213
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[8].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].hitboxOffAt",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].hitboxOnAt",
+            "value": 0.2199999988079071
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].holdSeconds",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].nextHitDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].speedSplit",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].squashStrength",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].strikeSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackClipTimings.Array.data[9].windupSpeed",
+            "value": 0.0
+        },
+        {
+            "key": "attackMix",
+            "value": 0.0
+        },
+        {
+            "key": "attackMixOut",
+            "value": 0.20000000298023225
+        },
+        {
+            "key": "attackMixOutDelay",
+            "value": 0.0
+        },
+        {
+            "key": "attackOverwrite",
+            "value": 1.0
+        },
+        {
+            "key": "attackToAttackBlend",
+            "value": 0.0
+        },
+        {
+            "key": "dashExitBlend",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "dashTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "deathTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "depthRigMaxLateralRatio",
+            "value": 0.5
+        },
+        {
+            "key": "depthRunTimeScale",
+            "value": 0.699999988079071
+        },
+        {
+            "key": "doubleJumpBlend",
+            "value": 0.0
+        },
+        {
+            "key": "doubleJumpTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "downAttackTimeScale",
+            "value": 2.0
+        },
+        {
+            "key": "fistAttackTimeScale",
+            "value": 1.5
+        },
+        {
+            "key": "holdSlowEndsAtHit",
+            "value": 0.0
+        },
+        {
+            "key": "holdSlowSpeed",
+            "value": 0.30000001192092898
+        },
+        {
+            "key": "holdSquashScale.x",
+            "value": 1.0199999809265137
+        },
+        {
+            "key": "holdSquashScale.y",
+            "value": 0.9800000190734863
+        },
+        {
+            "key": "holdSquashTime",
+            "value": 0.07999999821186066
+        },
+        {
+            "key": "idleDelay",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "idleTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "jumpAirApexSpeed",
+            "value": 1.0499999523162842
+        },
+        {
+            "key": "jumpAirTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "jumpStartTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "landIntoRunPortion",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "landToRunBlend",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "landingTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "locomotionBlend",
+            "value": 0.0
+        },
+        {
+            "key": "maxRunTimeScale",
+            "value": 1.2999999523162842
+        },
+        {
+            "key": "minRunTimeScale",
+            "value": 0.800000011920929
+        },
+        {
+            "key": "releaseStretchScale.x",
+            "value": 0.9800000190734863
+        },
+        {
+            "key": "releaseStretchScale.y",
+            "value": 1.0199999809265137
+        },
+        {
+            "key": "releaseStretchTime",
+            "value": 0.05000000074505806
+        },
+        {
+            "key": "runStopFadeStart",
+            "value": 0.6000000238418579
+        },
+        {
+            "key": "runStopTimeScale",
+            "value": 1.600000023841858
+        },
+        {
+            "key": "runStopToIdleBlend",
+            "value": 0.30000001192092898
+        },
+        {
+            "key": "runTimeScale",
+            "value": 0.7699999809265137
+        },
+        {
+            "key": "speedThreshold",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "stretchSettleTime",
+            "value": 0.11999999731779099
+        },
+        {
+            "key": "stunTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "turnSlideClipTimeScale",
+            "value": 1.2000000476837159
+        },
+        {
+            "key": "turnStopBlend",
+            "value": 0.10000000149011612
+        },
+        {
+            "key": "turnStopCooldown",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "turnStopMinRunTime",
+            "value": 0.5
+        },
+        {
+            "key": "turnStopPortion",
+            "value": 0.3499999940395355
+        },
+        {
+            "key": "wallSlideTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "weaponAttackTimeScale",
+            "value": 1.0
+        },
+        {
+            "key": "windupSquash",
+            "value": 1.0
+        }
+    ]
+}
