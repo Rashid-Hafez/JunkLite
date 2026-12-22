@@ -9,6 +9,26 @@
 >
 > After architecture changes, run `graphify update .` again so the next developer and agent get accurate answers. Details are in `GRAPHIFY_WORKFLOW.md`. The graph covers C# and `.md` files only and does not replace this document.
 
+### Attack timing from Spine events, 4-hit Mantis combo, leap finisher (2026-12-21)
+
+- **Supersedes** the older wind-up notes (`windupHold`/`windupAt`, `hitDelay`, `attackHoldDuration`, `Release`, `AttackHoldTiming`): all of that is removed.
+- **Spine events own the timing.** The side rigs' attack clips carry `Hold`, `HitboxOn` and `HitboxOff`. `SpineAnimationController` (region *Attack Clip Timing*) handles them on the current attack entry only, never on parry clips:
+  - `Hold` slows the clip to `holdSlowSpeed` (0.6) for its `holdSeconds`, no freeze. A hitbox opening ends it early (`holdSlowEndsAtHit`). `TryGetAttackClipInfo` simulates that to predict real times.
+  - `HitboxOn` / `HitboxOff` open and close a hit window, and clip end or interrupt always closes it.
+  - `OpenHitboxWindow` / `LatestHitboxWindow` give window ids: one connect per window, so Mantis 1 hits twice.
+- **Per-clip table:** `SpineAnimationController.attackClipTimings` (clip, `holdSeconds`, plus `hitboxOnAt`/`hitboxOffAt` for clips without hitbox events, such as air combos and `Attack_Down`). It is read-only config. The Animation Tuner builds rows for it from the live controller (`SpineTuningFields.SectionsFor`), keyed by property path.
+- **WeaponManager / executor:**
+  - `TryGetAttackClipInfo` reads real-time marks from the clip's events. They time the lunge (fires on the hold release), focus arrival (first `HitboxOn`) and air float.
+  - `IsAttackCancelable` = last window connected or closed (`AttackHitboxesDone`).
+  - Removed: `delayBeforeAttack`, `animationLeadTime`, `attackOpenWindow`, and `MeleeComboStep.hitDelay` plus the windup fields.
+- **Mantis combo:** `Sword (Cass).sideCombo` = `Attack_Punch_Mantis_1–4`. Holds 0 / 0.5 / 0.5 / none. Fists stay 3 hits (holds 0.12).
+- **Leap:** `MeleeComboStep.leapHeight` (Mantis 4: 0.6 m). `WeaponAttackMotion.ApplyLeap` flies a parabola with gravity off, steering to the arc's position each frame so physics lag can't make it land late. It lands as `HitboxOn` fires.
+  - Distance: the focus distance when an enemy is focused, else the authored lunge (not focus's 0.2 m no-target step).
+  - `StopLunge` and recoil don't apply mid-air.
+- **Death:** `SpineAnimationController.sideDeath` (`Death_New`) plays on the left/right rigs; front/back keep `death`.
+- **Animation lock:** `WeaponManager.IsInHitboxWindow` (a hit window is open) blocks every cancel: `IsAttackCancelable` is false and `ParryHandler` won't cancel into a parry. A parry pressed then is buffered for 0.2 s (`ParryHandler.Update`) and fires as the window closes. Parry during a `Hold` pause still cancels at once.
+- **Planned, not built:** `ChargeDashAttack` as its own hold-attack move.
+
 ### CMA rework, phase 1: one equipment slot, four mod slots (2026-12-17)
 - **CMA = our mod system** (`Mods/*`, `ModManager`, the HUD mod bar, the I-menu inventory, the Mod Slot upgrades). Words: **equipment** = the old active mods (code still `ActiveModData`), **mods** = the old passives (`PassiveModData`). Player-facing text no longer says active/passive.
 - **Slots:** `ModManager.EquipmentSlots = 1`, fixed, never locked; fired by Mod 1 (Z). Mod 2-4 inputs are no longer wired (`PlayerCharacter`, `JunkliteHudBridge`, `HudModBar`). Mod slots: **Max Passive Slots** 4, **Unlocked Passive Slots** 2 on `Player_Cass` / `Player_2.2`. `ApplyUnlockedSlots(int extraModSlots)` (was two ints); `UnlockActiveSlot` removed.
@@ -84,7 +104,12 @@
 - **Dash streaks + blade arc (2026-12-18), replace the vertex smear below:**
   - Both are separate objects on `Player_Cass`; they read the character and never change her renderer or material. **Off switch: disable the GameObject.** Both are on the `PixelSmooth` layer (full res over Pixelate World). Never move them to `Player`: the character mask would mark the whole streak quad as crisp.
   - `BODY SPINE/Dash Streaks` (`Scripts/Rendering/DashStreaks.cs`, `Shaders/Player/JunkLite-DashStreaks.shader`, `Cassidy1/Cas_DashStreaks.mat`): from `OnDashStarted` until shortly after `OnDashEnded`, draws the active skeleton's mesh into a 170 px texture and shows pixel rows trailing from its silhouette on a quad behind the body. `sources` lists the skeletons and reuses the `Cas_R/L_SmearMask.png` paint masks (white = gives off streaks). Idle: no capture, quad off.
-  - `BODY SPINE/Cass_R|Cass_L/Blade Arc` (`Scripts/Rendering/BladeArc.cs`, `Shaders/Player/JunkLite-BladeArc.shader`, `Cassidy1/Cas_BladeArc.mat`): samples the playing clip at 5 ms steps on a private `Skeleton` copy and builds a ribbon from the blade tip path, so it doesn't depend on frame rate. `clips` = Mantis 1 and 3. Mantis 2 is a stab and keeps its drawn `SlashFX`; during 1 and 3 that slot is hidden (`hideSlashSlot`).
+  - `BODY SPINE/Cass_R|Cass_L/Blade Arc` (`Scripts/Rendering/BladeArc.cs`, `Shaders/Player/JunkLite-BladeArc.shader`, `Cassidy1/Cas_BladeArc.mat`): samples the playing clip at 5 ms steps on a private `Skeleton` copy and builds a ribbon from the blade tip path, so it doesn't depend on frame rate. `clips` = Mantis 1, 3 and 4. The drawn white pixel-art `SlashFX`/`SlashFX2` stays visible in every clip (`hideSlashSlot` empty).
+  - Drawn FX priority (2026-12-22): hand-drawn effects never fade and are never covered by procedural FX.
+    - `SolidFxSlots` (`Scripts/Rendering/SolidFxSlots.cs`) on `Cass_R`/`Cass_L` sets slot alpha to 1 whenever `SlashFX`/`SlashFX2` alpha is above 0 (alpha 0 still hides it), so Spine slot fades never dim or wash the art. Off switch: disable it.
+    - A second, enabled `SkeletonRendererCustomMaterials` (slot overrides only) draws `SlashFX`/`SlashFX2` with `Cas_R/L_SlashFX_Material`: an exact copy of the body material (alpha clip 0.5 kept) with render queue 3002, so the slash sorts after the arc. Slot overrides need `singleSubmesh` off on `Cass_R`/`Cass_L`.
+    - The arc is a PixelSmooth overlay drawn after everything, so it is depth-pushed behind the character instead: `Cas_BladeArc.mat` `_DepthPull` = -0.2 (was +0.25). The arc now hides behind the body and the drawn slash. Set it positive to put it back in front.
+    - Undo all: disable `SolidFxSlots` and the slot-override component, tick Single Submesh, set `_DepthPull` back to 0.25. Mantis 1 has no white slash key in the Spine data (only `Mantis_1_OLD` did); that's art.
 - **Player smear (2026-12-14), PARKED 2026-12-18** (`SpriteSmearDriver` and `SkeletonRendererCustomMaterials` are disabled on `Cass_R`/`Cass_L`, files kept; re-enable both to bring it back, and turn off the two effects above):
   - `Shaders/JunkLite-Spine-Sprite-Smear.shader` is a 1:1 copy of Spine-Sprite-URP (spine urp-shaders 4.2.49) with a vertex smear wrapped around all 5 passes (ForwardLit, ShadowCaster, DepthOnly, DepthNormals, Unlit), so depth, alpha clip, emission and Depth Override behave as before. Re-diff it after Spine updates.
   - Math in `Shaders/Include/JunkLiteSmear.hlsl`: vertices behind the body centre are pushed back along the recent-motion vector; the tail can be tinted HDR (vertex colour) for bloom. At `_SmearAmount` 0 it is the original shader.

@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Alpha: 1
-    - _DepthPull: 0.25
+    - _DepthPull: -0.2
     - _EdgeWidth: 0.1
     - _ScratchRows: 16
     - _Scratches: 0.55

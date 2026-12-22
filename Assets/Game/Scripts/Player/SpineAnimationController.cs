@@ -52,6 +52,8 @@ namespace junklite
         [Tooltip("Played on every applied hit, and held for as long as a stun lasts.")]
         [SerializeField] private string stun = "stun";
         [SerializeField] private string death = "death";
+        [Tooltip("Death on the left/right rigs (their root sits where this clip expects). Rigs without it use Death.")]
+        [SerializeField] private string sideDeath = "Death_New";
         [Tooltip("Knocked down (grab throw, big hit). A rig without it uses the Death clip.")]
         [SerializeField] private string knockdown = "Death_New";
         [Tooltip("Looped while a grabber holds her. A rig without the clip keeps the stun pose.")]
@@ -133,10 +135,22 @@ namespace junklite
         [Tooltip("Attack clip speed once an arm weapon (blades) has been acquired.")]
         [SerializeField, Range(0.1f, 3f)] private float weaponAttackTimeScale = 1f;
         [SerializeField, Range(0.1f, 3f)] private float downAttackTimeScale = 1.4f;
-        [Tooltip("Seconds an attack clip pauses at its 'Hold' Spine event. The hit window waits for it. 0 = no pause.")]
-        [SerializeField, Min(0f)] private float attackHoldDuration = 0.12f;
-        [Tooltip("Attack clip speed multiplier from its 'Release' Spine event to the end of the clip.")]
-        [SerializeField, Range(0.1f, 3f)] private float attackReleaseSpeed = 1.35f;
+        [Tooltip("At a 'Hold' Spine event the swing slows to this fraction of its speed for the clip's Hold seconds " +
+                 "(Attack Clip Timing). 1 = no slow-down. Keep it mild (0.5-0.8): it reads as a wind-up, not a freeze.")]
+        [SerializeField, Range(0.1f, 1f)] private float holdSlowSpeed = 0.6f;
+        [Tooltip("On: the slow-down ends the moment a hitbox opens, so the strike itself plays at full speed.")]
+        [SerializeField] private bool holdSlowEndsAtHit = true;
+
+        [Header("Attack Clip Timing")]
+        [Tooltip("Per attack clip: seconds it pauses at its 'Hold' events, and the hitbox open/close times for clips " +
+                 "without 'HitboxOn'/'HitboxOff' events. Hit windows otherwise follow the clip's Spine events exactly.")]
+        [SerializeField] private AttackClipTiming[] attackClipTimings =
+        {
+            new AttackClipTiming { clip = "Attack_Punch_Mantis_1", holdSeconds = 0f },
+            new AttackClipTiming { clip = "Attack_Punch_Mantis_2", holdSeconds = 0.5f },
+            new AttackClipTiming { clip = "Attack_Punch_Mantis_3", holdSeconds = 0.5f },
+            new AttackClipTiming { clip = "Attack_Punch_Mantis_4", holdSeconds = 0f },
+        };
 
         [Header("Wind-up Squash & Stretch")]
         [Tooltip("Squash the rig while an attack pauses (Hold) and stretch it on release. Scales from the rig's pivot (feet).")]
@@ -176,8 +190,6 @@ namespace junklite
         private GameInputManager interactInput;
 
         // Spine event names on attack clips.
-        private const string AttackHoldEvent = "Hold";
-        private const string AttackReleaseEvent = "Release";
 
         // State tracking
         private bool wasAirborne = false;
@@ -193,7 +205,6 @@ namespace junklite
         private bool forceOverrideActive = false;
         private bool grabbedPoseActive;
         private float attackBaseTimeScale = 1f;
-        private float attackHoldRemaining;
         // A finished swing still mixing out counts as chaining into the next one.
         private float attackChainUntil = float.NegativeInfinity;
         private bool lastFacingRight;
@@ -216,11 +227,19 @@ namespace junklite
         // requests (queued combo hits, Spine events) would otherwise replace the death pose.
         private bool IsDead => playerState != null && !playerState.IsAlive;
 
+        // The death clip the shown rig plays: the side rigs use sideDeath when they have it.
+        private string DeathClip =>
+            HasSidedSkeletons && (skeletonAnimation == rightSkeleton || skeletonAnimation == leftSkeleton) &&
+            !string.IsNullOrEmpty(sideDeath) && HasAnimation(sideDeath) ? sideDeath : death;
+
+        private bool IsDeathClip(string animName) =>
+            animName == death || (IsDead && !string.IsNullOrEmpty(sideDeath) && animName == sideDeath);
+
         public bool TryGetDeathAnimationDuration(out float duration)
         {
             duration = 0f;
 
-            var animation = skeletonAnimation?.Skeleton?.Data?.FindAnimation(death);
+            var animation = skeletonAnimation?.Skeleton?.Data?.FindAnimation(DeathClip);
             if (animation == null)
                 return false;
 
@@ -347,7 +366,7 @@ namespace junklite
             if (skeletonAnimation == null || controller == null || playerState == null)
                 return;
 
-            UpdateAttackHold();
+            UpdateAttackTimeline();
             if (UpdateHeldAttackPose())
                 return;
 
@@ -693,8 +712,9 @@ namespace junklite
                 attackBaseTimeScale = parryEntry.TimeScale;
                 currentAttackEntry = parryEntry;
                 attackHoldRemaining = 0f;
-                timedHoldAt = -1f;
-                releaseFastAfterHold = false;
+                BeginAttackTimeline(null);
+                hitboxesExpected = 0;
+                hitboxFallbackOnAt = -1f;
                 parryClipShowing = true;
                 return;
             }
@@ -710,10 +730,7 @@ namespace junklite
             HookAttackEntry(entry, !attackOverwrite);
             attackBaseTimeScale = timeScale;
             currentAttackEntry = entry;
-            releaseFastAfterHold = false;
-            timedHoldAt = attackHoldAtOverride >= 0f && WindupAppliesTo(animationName) &&
-                          (windupIgnoresClipEvents || !HasHoldEvents(animationName))
-                ? attackHoldAtOverride : -1f;
+            BeginAttackTimeline(animationName, entry.Animation);
         }
 
         private bool IsParryHit(string animationName) =>
@@ -914,6 +931,9 @@ namespace junklite
             attackHoldRemaining = 0f;
             attackActive = false;
             currentAttackEntry = null;
+            currentAttackClip = null;
+            hitboxFallbackOnAt = hitboxFallbackOffAt = -1f;
+            CloseHitbox();
         }
 
         /// <summary>
@@ -1094,151 +1114,253 @@ namespace junklite
 
         #endregion
 
-        #region Attack Hold / Release
+        #region Attack Clip Timing (Spine events)
 
-        private float attackHoldOverride;
-        private float attackHoldAtOverride = -1f;
-        // Clip seconds of a timed wind-up pause on the current swing (clips with no Hold event); negative = none.
-        private float timedHoldAt = -1f;
-        private bool releaseFastAfterHold;
-        private float attackReleaseOverride;
-        // The step's wind-up replaces the clip's own Hold/Release events (pauses at windupAt instead).
-        private bool windupIgnoresClipEvents;
-        private float ReleaseSpeed => attackReleaseOverride > 0f ? attackReleaseOverride : attackReleaseSpeed;
-        private float BaseAttackHold => attackHoldOverride > 0f ? attackHoldOverride : attackHoldDuration;
-        private float ScaledAttackHold => BaseAttackHold / (weaponManager != null ? weaponManager.AttackSpeedMultiplier : 1f);
+        // Spine events on attack clips. Hold pauses the clip for its holdSeconds; HitboxOn/HitboxOff open
+        // and close the weapon's hit window (WeaponManager polls OpenHitboxWindow).
+        private const string AttackHoldEvent = "Hold";
+        private const string HitboxOnEvent = "HitboxOn";
+        private const string HitboxOffEvent = "HitboxOff";
 
-        /// <summary>
-        /// Wind-up for the swing about to start (a combo step's windupHold / windupAt). Hold 0 = attackHoldDuration
-        /// at the clip's own Hold event. With a hold, a clip without Hold events pauses at <paramref name="holdAt"/>
-        /// (any clip when <paramref name="ignoreClipEvents"/>). <paramref name="releaseSpeed"/> 0 = attackReleaseSpeed, 1 = normal.
-        /// </summary>
-        public void SetAttackWindup(float holdSeconds, float holdAt, string clip = null, float releaseSpeed = 0f,
-            bool ignoreClipEvents = false)
+        /// <summary>Per-clip timing the Spine events don't carry. Read-only config.</summary>
+        [Serializable]
+        public struct AttackClipTiming
         {
-            attackHoldOverride = Mathf.Max(0f, holdSeconds);
-            attackHoldAtOverride = attackHoldOverride > 0f ? Mathf.Max(0f, holdAt) : -1f;
-            attackReleaseOverride = Mathf.Max(0f, releaseSpeed);
-            windupIgnoresClipEvents = ignoreClipEvents && attackHoldAtOverride >= 0f;
-            windupClip = clip;
+            [Tooltip("Spine attack clip name (e.g. Attack_Punch_Mantis_3).")]
+            public string clip;
+            [Min(0f), Tooltip("Seconds the clip plays slowed (holdSlowSpeed) from each of its 'Hold' events. 0 = no slow-down.")]
+            public float holdSeconds;
+            [Min(0f), Tooltip("Only for clips with no 'HitboxOn' event: clip seconds where the hitbox opens. 0 = at the start.")]
+            public float hitboxOnAt;
+            [Min(0f), Tooltip("Only for clips with no 'HitboxOff' event: clip seconds where the hitbox closes. 0 = at the clip's end.")]
+            public float hitboxOffAt;
         }
 
-        // The wind-up belongs to this clip only; any other clip (push, parry) ignores it.
-        private string windupClip;
-        private bool WindupAppliesTo(string clip) =>
-            string.IsNullOrEmpty(windupClip) || string.Equals(windupClip, clip, StringComparison.Ordinal);
-
-        /// <summary>Real seconds the swing clip runs, with its wind-up pause and fast release. 0 when unknown.</summary>
-        public float GetAttackRealDuration(string animationName)
+        /// <summary>Real-time marks of one attack clip, from its Spine events and its AttackClipTiming.</summary>
+        public struct AttackClipInfo
         {
-            SkeletonAnimation rig = HasSidedSkeletons ? rightSkeleton : skeletonAnimation;
-            Spine.Animation clip = rig != null && !string.IsNullOrEmpty(animationName)
-                ? rig.Skeleton?.Data?.FindAnimation(animationName)
-                : null;
-            float scale = ResolveAttackTimeScale();
-            return clip != null && scale > 0f ? WarpAttackDelay(animationName, clip.Duration / scale) : 0f;
+            /// <summary>Real seconds from the clip start until the hold before the first hitbox releases. 0 = no such hold.</summary>
+            public float HoldRelease;
+            /// <summary>Real seconds from the clip start until the first hitbox opens.</summary>
+            public float FirstHitbox;
+            /// <summary>Real seconds from the clip start until the last hitbox closes.</summary>
+            public float LastHitboxEnd;
+            /// <summary>Real seconds the whole clip runs, holds included.</summary>
+            public float Duration;
+            /// <summary>How many hit windows the clip opens.</summary>
+            public int HitboxCount;
         }
 
-        /// <summary>Real seconds from the clip start until the wind-up pause ends. 0 when the clip has none.</summary>
-        public float GetWindupReleaseTime(string animationName)
+        // Raw event times of one clip, read once from the skeleton data.
+        private sealed class ClipEvents
         {
-            if (!TryGetAttackHoldMarks(animationName, out float holdAt, out _) || holdAt < 0f) return 0f;
-            float scale = ResolveAttackTimeScale();
-            return (scale > 0f ? holdAt / scale : 0f) + ScaledAttackHold;
+            public float Duration;
+            public readonly List<float> Holds = new();
+            public readonly List<float> Ons = new();
+            public readonly List<float> Offs = new();
         }
 
-        /// <summary>Seconds the clip pauses at its Hold event. 0 when it has none.</summary>
-        public float GetAttackHoldDuration(string animationName) =>
-            TryGetAttackHoldMarks(animationName, out float holdAt, out _) && holdAt >= 0f ? ScaledAttackHold : 0f;
+        private readonly Dictionary<Spine.Animation, ClipEvents> clipEventsCache = new();
+        private float attackHoldRemaining;
+        private string currentAttackClip;
+        // Clip seconds of the table's fallback hitbox open / close for the current clip; negative = none.
+        private float hitboxFallbackOnAt = -1f;
+        private float hitboxFallbackOffAt = -1f;
+        private bool hitboxOpen;
+        private int hitboxWindowId;
+        private int hitboxesOpened;
+        private int hitboxesExpected;
 
-        /// <summary>Real seconds until the swing reaches the moment <paramref name="delay"/> points at on the plain clip.</summary>
-        public float WarpAttackDelay(string animationName, float delay)
+        /// <summary>Id of the hit window open right now (a new id per HitboxOn), 0 when closed.</summary>
+        public int OpenHitboxWindow => hitboxOpen ? hitboxWindowId : 0;
+
+        /// <summary>Id of the latest hit window, open or not. A window can open and close inside one frame.</summary>
+        public int LatestHitboxWindow => hitboxWindowId;
+
+        /// <summary>The current clip has opened its last hit window (it may still be open).</summary>
+        public bool AttackOnLastHitbox => attackActive && hitboxesOpened >= hitboxesExpected;
+
+        /// <summary>The current clip's last hit window has closed: the rest is recovery.</summary>
+        public bool AttackHitboxesDone => AttackOnLastHitbox && !hitboxOpen;
+
+        private float AttackSpeed => weaponManager != null ? Mathf.Max(0.01f, weaponManager.AttackSpeedMultiplier) : 1f;
+
+        private bool TryGetClipTiming(string clip, out AttackClipTiming timing)
         {
-            if (!TryGetAttackHoldMarks(animationName, out float holdAt, out float releaseAt))
-                return delay;
-
-            return AttackHoldTiming.WarpDelay(delay, ResolveAttackTimeScale(), holdAt, releaseAt,
-                ScaledAttackHold, ReleaseSpeed);
-        }
-
-        // Clip seconds of the clip's Hold and Release events; negative when absent.
-        private bool TryGetAttackHoldMarks(string animationName, out float holdAt, out float releaseAt)
-        {
-            holdAt = releaseAt = -1f;
-            SkeletonAnimation rig = HasSidedSkeletons ? rightSkeleton : skeletonAnimation;
-            Spine.Animation clip = rig != null && !string.IsNullOrEmpty(animationName)
-                ? rig.Skeleton?.Data?.FindAnimation(animationName)
-                : null;
-            if (clip == null) return false;
-
-            if (windupIgnoresClipEvents && WindupAppliesTo(animationName))
+            if (attackClipTimings != null && !string.IsNullOrEmpty(clip))
             {
-                holdAt = releaseAt = Mathf.Min(attackHoldAtOverride, clip.Duration);
-                return true;
+                for (int i = 0; i < attackClipTimings.Length; i++)
+                {
+                    if (!string.Equals(attackClipTimings[i].clip, clip, StringComparison.Ordinal)) continue;
+                    timing = attackClipTimings[i];
+                    return true;
+                }
             }
+            timing = default;
+            return false;
+        }
 
-            Timeline[] timelines = clip.Timelines.Items;
-            for (int i = 0; i < clip.Timelines.Count; i++)
+        // Real seconds of the pause at each Hold event of this clip.
+        private float HoldSecondsFor(string clip) =>
+            TryGetClipTiming(clip, out AttackClipTiming timing) ? timing.holdSeconds / AttackSpeed : 0f;
+
+        /// <summary>True when the clip has a HitboxOn Spine event (the tuner hides the fallback for it).</summary>
+        public bool ClipHasHitboxEvents(string clip)
+        {
+            // Every rig that has the clip must carry HitboxOn (front/back clips often don't).
+            bool any = false;
+            foreach (SkeletonAnimation rig in new[] { skeletonAnimation, rightSkeleton, leftSkeleton, frontSkeleton, backSkeleton })
+            {
+                Spine.Animation animation = rig != null ? rig.Skeleton?.Data?.FindAnimation(clip) : null;
+                if (animation == null) continue;
+                if (!TryGetClipEvents(animation, out ClipEvents events) || events.Ons.Count == 0) return false;
+                any = true;
+            }
+            return any;
+        }
+
+        // The animation that will play this clip: the shown rig's, else the side rig's (ShowSideRigIfMissing).
+        // Front/back rigs share some clip names but carry no events, so their timing must come from their own clip.
+        private Spine.Animation FindAttackAnimation(string clip)
+        {
+            if (string.IsNullOrEmpty(clip)) return null;
+            Spine.Animation animation = skeletonAnimation != null ? skeletonAnimation.Skeleton?.Data?.FindAnimation(clip) : null;
+            if (animation == null && HasSidedSkeletons && rightSkeleton != null)
+                animation = rightSkeleton.Skeleton?.Data?.FindAnimation(clip);
+            return animation;
+        }
+
+        private bool TryGetClipEvents(string clip, out ClipEvents events) =>
+            TryGetClipEvents(FindAttackAnimation(clip), out events);
+
+        private bool TryGetClipEvents(Spine.Animation animation, out ClipEvents events)
+        {
+            events = null;
+            if (animation == null) return false;
+            if (clipEventsCache.TryGetValue(animation, out events)) return true;
+
+            events = new ClipEvents { Duration = animation.Duration };
+            Timeline[] timelines = animation.Timelines.Items;
+            for (int i = 0; i < animation.Timelines.Count; i++)
             {
                 if (timelines[i] is not EventTimeline eventTimeline) continue;
-
-                Spine.Event[] events = eventTimeline.Events;
-                for (int e = 0; e < events.Length; e++)
+                foreach (Spine.Event e in eventTimeline.Events)
                 {
-                    string eventName = events[e].Data.Name;
-                    if (eventName == AttackHoldEvent) holdAt = events[e].Time;
-                    else if (eventName == AttackReleaseEvent) releaseAt = events[e].Time;
+                    string name = e.Data.Name;
+                    if (name == AttackHoldEvent) events.Holds.Add(e.Time);
+                    else if (name == HitboxOnEvent) events.Ons.Add(e.Time);
+                    else if (name == HitboxOffEvent) events.Offs.Add(e.Time);
                 }
-                break;
             }
-
-            // No Hold/Release events: a timed wind-up pauses there, then releases fast.
-            if (holdAt < 0f && releaseAt < 0f && attackHoldAtOverride >= 0f && WindupAppliesTo(animationName))
-                holdAt = releaseAt = Mathf.Min(attackHoldAtOverride, clip.Duration);
-
-            return holdAt >= 0f || releaseAt >= 0f;
+            clipEventsCache[animation] = events;
+            return true;
         }
 
-        private bool HasHoldEvents(string animationName)
+        /// <summary>
+        /// Real-time marks of an attack clip at the current attack speed: when its wind-up hold releases,
+        /// when its first hitbox opens and its last closes, and its full length. False when the clip is unknown.
+        /// </summary>
+        public bool TryGetAttackClipInfo(string clip, out AttackClipInfo info)
         {
-            float saved = attackHoldAtOverride;
-            bool savedIgnore = windupIgnoresClipEvents;
-            attackHoldAtOverride = -1f;
-            windupIgnoresClipEvents = false;
-            bool has = TryGetAttackHoldMarks(animationName, out _, out _);
-            attackHoldAtOverride = saved;
-            windupIgnoresClipEvents = savedIgnore;
-            return has;
+            info = default;
+            if (!TryGetClipEvents(clip, out ClipEvents events)) return false;
+            TryGetClipTiming(clip, out AttackClipTiming timing);
+
+            float scale = Mathf.Max(0.01f, ResolveAttackTimeScale());
+            float hold = HoldSecondsFor(clip);
+            float firstOn = events.Ons.Count > 0 ? events.Ons[0] : Mathf.Min(timing.hitboxOnAt, events.Duration);
+            float lastOff = events.Offs.Count > 0 ? events.Offs[^1]
+                : timing.hitboxOffAt > 0f ? Mathf.Min(timing.hitboxOffAt, events.Duration) : events.Duration;
+
+            float releaseAt = -1f;
+            foreach (float h in events.Holds)
+                if (h <= firstOn) releaseAt = h;
+
+            info.FirstHitbox = RealTime(firstOn);
+            // The slow-down after the last Hold before the hit ends after its seconds, or at the hit.
+            info.HoldRelease = releaseAt >= 0f && hold > 0f
+                ? Mathf.Min(RealTime(releaseAt) + hold, info.FirstHitbox)
+                : 0f;
+            info.LastHitboxEnd = RealTime(Mathf.Max(lastOff, firstOn));
+            info.Duration = RealTime(events.Duration);
+            info.HitboxCount = Mathf.Max(1, events.Ons.Count);
+            return true;
+
+            // Clip seconds to real seconds: plays the clip forward with its Hold slow-downs, the way
+            // UpdateAttackTimeline does (each Hold slows for `hold` real seconds; a hitbox can end it).
+            float RealTime(float clipTime)
+            {
+                const float Step = 1f / 240f;
+                float c = 0f, real = 0f, slowLeft = 0f;
+                int hi = 0, oi = 0;
+                while (c < clipTime)
+                {
+                    while (hi < events.Holds.Count && events.Holds[hi] <= c) { slowLeft = hold; hi++; }
+                    while (oi < events.Ons.Count && events.Ons[oi] <= c) { if (holdSlowEndsAtHit) slowLeft = 0f; oi++; }
+                    float speed = scale * (slowLeft > 0f ? holdSlowSpeed : 1f);
+                    float step = Mathf.Min(Step, (clipTime - c) / speed);
+                    c += speed * step;
+                    real += step;
+                    slowLeft -= step;
+                }
+                return real;
+            }
         }
+
+        // Sets up the hit windows of the swing that just started.
+        private void BeginAttackTimeline(string clip, Spine.Animation played = null)
+        {
+            CloseHitbox();
+            currentAttackClip = clip;
+            hitboxesOpened = 0;
+            hitboxFallbackOnAt = hitboxFallbackOffAt = -1f;
+            TryGetClipTiming(clip, out AttackClipTiming timing);
+            bool known = played != null ? TryGetClipEvents(played, out ClipEvents events) : TryGetClipEvents(clip, out events);
+            hitboxesExpected = known ? Mathf.Max(1, events.Ons.Count) : 1;
+            if (!known || events.Ons.Count == 0) hitboxFallbackOnAt = timing.hitboxOnAt;
+            if ((!known || events.Offs.Count == 0) && timing.hitboxOffAt > 0f) hitboxFallbackOffAt = timing.hitboxOffAt;
+        }
+
+        private void OpenHitbox()
+        {
+            if (hitboxOpen) return;
+            hitboxOpen = true;
+            hitboxWindowId++;
+            hitboxesOpened++;
+        }
+
+        // Safe to call twice: a HitboxOff on the clip's last frame and the clip's end both close it.
+        private void CloseHitbox() => hitboxOpen = false;
 
         private void BeginAttackHold(TrackEntry entry)
         {
-            if (entry != currentAttackEntry || BaseAttackHold <= 0f) return;
+            float seconds = HoldSecondsFor(currentAttackClip);
+            if (entry != currentAttackEntry || seconds <= 0f) return;
 
-            entry.TimeScale = 0f;
-            attackHoldRemaining = ScaledAttackHold;
+            entry.TimeScale = attackBaseTimeScale * holdSlowSpeed;
+            attackHoldRemaining = seconds;
             PlaySquash(holdSquashScale, holdSquashTime, false);
         }
 
-        private void ReleaseAttackHold(TrackEntry entry)
+        // Gameplay delta: hit-stop and slow motion stretch the slow-down exactly as they stretch the clip.
+        // A skeleton swap re-points currentAttackEntry and copies the slowed time scale.
+        private void UpdateAttackTimeline()
         {
-            if (entry != currentAttackEntry) return;
-
-            bool wasHeld = attackHoldRemaining > 0f;
-            attackHoldRemaining = 0f;
-            entry.TimeScale = attackBaseTimeScale * ReleaseSpeed;
-            if (wasHeld) PlaySquash(releaseStretchScale, releaseStretchTime, true);
-        }
-
-        // Gameplay delta: hit-stop and slow motion stretch the pause exactly as they stretch the clip.
-        // A skeleton swap re-points currentAttackEntry and copies the paused time scale.
-        private void UpdateAttackHold()
-        {
-            if (timedHoldAt >= 0f && currentAttackEntry != null && currentAttackEntry.TrackTime >= timedHoldAt)
+            TrackEntry entry = currentAttackEntry;
+            if (entry != null)
             {
-                timedHoldAt = -1f;
-                releaseFastAfterHold = true;
-                BeginAttackHold(currentAttackEntry);
+                float t = entry.AnimationTime;
+                if (hitboxFallbackOnAt >= 0f && t >= hitboxFallbackOnAt)
+                {
+                    hitboxFallbackOnAt = -1f;
+                    OpenHitbox();
+                    if (holdSlowEndsAtHit && attackHoldRemaining > 0f) EndAttackHold();
+                }
+                if (hitboxFallbackOffAt >= 0f && hitboxOpen && hitboxFallbackOnAt < 0f && t >= hitboxFallbackOffAt)
+                {
+                    hitboxFallbackOffAt = -1f;
+                    CloseHitbox();
+                }
             }
 
             if (attackHoldRemaining <= 0f)
@@ -1248,11 +1370,32 @@ namespace junklite
             }
 
             attackHoldRemaining -= Time.deltaTime;
-            if (attackHoldRemaining <= 0f && currentAttackEntry != null)
+            if (attackHoldRemaining <= 0f) EndAttackHold();
+        }
+
+        private void EndAttackHold()
+        {
+            attackHoldRemaining = 0f;
+            if (currentAttackEntry != null) currentAttackEntry.TimeScale = attackBaseTimeScale;
+            PlaySquash(releaseStretchScale, releaseStretchTime, true);
+        }
+
+        // Attack events count only on the current swing; parry clips carry their own and must not pause or hit.
+        private bool HandleAttackEvent(TrackEntry entry, string eventName)
+        {
+            bool isAttackEvent = eventName == AttackHoldEvent || eventName == HitboxOnEvent || eventName == HitboxOffEvent;
+            if (!isAttackEvent) return false;
+            if (entry != currentAttackEntry || entry == null || IsParryClip(entry.Animation.Name)) return true;
+
+            if (eventName == AttackHoldEvent) BeginAttackHold(entry);
+            else if (eventName == HitboxOnEvent)
             {
-                currentAttackEntry.TimeScale = attackBaseTimeScale * (releaseFastAfterHold ? ReleaseSpeed : 1f);
-                PlaySquash(releaseStretchScale, releaseStretchTime, true);
+                hitboxFallbackOnAt = -1f;
+                OpenHitbox();
+                if (holdSlowEndsAtHit && attackHoldRemaining > 0f) EndAttackHold();
             }
+            else CloseHitbox();
+            return true;
         }
 
         #endregion
@@ -1551,10 +1694,11 @@ namespace junklite
         private void OnDeath()
         {
             InterruptAttack("death");
-            if (skeletonAnimation != null && HasAnimation(death))
+            string deathClip = DeathClip;
+            if (skeletonAnimation != null && HasAnimation(deathClip))
             {
                 skeletonAnimation.AnimationState.ClearTrack(overlayTrack);
-                PlayLocomotion(death, false);
+                PlayLocomotion(deathClip, false);
             }
         }
 
@@ -1597,7 +1741,7 @@ namespace junklite
         /// </summary>
         private void HandleHurt()
         {
-            if (IsDead || skeletonAnimation == null || GetCurrentLocomotionName() == death || !HasAnimation(stun))
+            if (IsDead || skeletonAnimation == null || IsDeathClip(GetCurrentLocomotionName()) || !HasAnimation(stun))
                 return;
 
             var state = skeletonAnimation.AnimationState;
@@ -1690,7 +1834,7 @@ namespace junklite
 
         private void PlayLocomotion(string animName, bool loop)
         {
-            if (IsDead && animName != death) return;
+            if (IsDead && !IsDeathClip(animName)) return;
             if (playerState.IsWallSliding && !playerState.IsGrounded && playerState.IsAlive && !playerState.IsStunned)
             {
                 PlayWallSlide();
@@ -2105,7 +2249,7 @@ namespace junklite
                    current == wallSlide ||
                    current == grabbed ||
                    current == interact ||
-                   current == death;
+                   IsDeathClip(current);
         }
 
         private void ClearDoubleJumpFlag()
@@ -2160,7 +2304,7 @@ namespace junklite
             if (animName == wallSlide) return wallSlideLoop;
             if (animName == dash) return dashLoop;
             if (animName == stun) return stunLoop;
-            if (animName == death) return deathLoop;
+            if (IsDeathClip(animName)) return deathLoop;
             return fallback;
         }
 
@@ -2177,7 +2321,7 @@ namespace junklite
             if (animName == wallSlide) return wallSlideTimeScale;
             if (animName == dash) return dashTimeScale;
             if (animName == stun) return stunTimeScale;
-            if (animName == death) return deathTimeScale;
+            if (IsDeathClip(animName)) return deathTimeScale;
             return fallback;
         }
 
@@ -2227,20 +2371,8 @@ namespace junklite
             if (e != null && e.Data != null)
             {
                 string eventName = e.Data.Name;
-                // A step wind-up that replaces the clip's events owns the pause (UpdateAttackHold).
-                if (windupIgnoresClipEvents && trackEntry == currentAttackEntry &&
-                    (eventName == AttackHoldEvent || eventName == AttackReleaseEvent))
+                if (HandleAttackEvent(trackEntry, eventName))
                     return;
-                if (eventName == AttackHoldEvent)
-                {
-                    BeginAttackHold(trackEntry);
-                    return;
-                }
-                if (eventName == AttackReleaseEvent)
-                {
-                    ReleaseAttackHold(trackEntry);
-                    return;
-                }
 
                 if (eventName == "footstep" || eventName == "footstep_left" || eventName == "footstep_right")
                     audioHandler?.PlayFootstep();

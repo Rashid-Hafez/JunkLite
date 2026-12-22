@@ -27,13 +27,14 @@ namespace junklite
 
         public SpineAnimationController Target { get; }
         public GameObject SourcePrefab { get; }
-        public IReadOnlyList<TuningSection> Sections => SpineTuningFields.Sections;
+        public IReadOnlyList<TuningSection> Sections { get; }
         public bool CanUndo => undoSteps.Count > 0;
 
         public AnimationTunerSession(SpineAnimationController target, GameObject sourcePrefab)
         {
             Target = target;
             SourcePrefab = sourcePrefab;
+            Sections = SpineTuningFields.SectionsFor(target);
             serialized = new SerializedObject(target);
             foreach (TuningSection section in Sections)
             foreach (TuningField field in section.Fields)

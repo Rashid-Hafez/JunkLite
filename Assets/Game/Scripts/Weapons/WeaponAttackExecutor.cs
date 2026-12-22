@@ -5,35 +5,8 @@ using UnityEngine;
 
 namespace junklite
 {
-    /// <summary>
-    /// Attack clips can carry Spine 'Hold' and 'Release' events: the clip pauses at Hold, then runs
-    /// faster from Release to its end. Combat timing is authored against the plain clip, so this says
-    /// when that moment really arrives once the clip is warped. Pure maths, no Spine or Unity state.
-    /// </summary>
-    public static class AttackHoldTiming
-    {
-        /// <param name="authoredDelay">Real seconds to that moment on the plain clip (hitDelay, or clip length / baseScale).</param>
-        /// <param name="baseScale">The swing's normal track entry time scale.</param>
-        /// <param name="holdAt">Clip seconds of the Hold event, negative when the clip has none.</param>
-        /// <param name="releaseAt">Clip seconds of the Release event, negative when the clip has none.</param>
-        public static float WarpDelay(float authoredDelay, float baseScale, float holdAt, float releaseAt,
-            float holdDuration, float releaseSpeed)
-        {
-            float clipTime = authoredDelay * baseScale;
-            float delay = authoredDelay;
-            if (holdAt >= 0f && holdAt <= clipTime)
-                delay += holdDuration;
-            if (releaseAt >= 0f && releaseAt < clipTime && baseScale > 0f && releaseSpeed > 0f)
-                delay -= (clipTime - releaseAt) / baseScale * (1f - 1f / releaseSpeed);
-            return delay;
-        }
-    }
-
     internal readonly struct WeaponAttackExecutionSettings
     {
-        public float DelayBeforeAttack { get; }
-        public float AnimationLeadTime { get; }
-        public float AttackOpenWindow { get; }
         public float DownAttackFloatNormalized { get; }
         /// <summary>Same as DownAttackFloatNormalized, for side and up attacks started in the air.</summary>
         public float AirAttackFloatNormalized { get; }
@@ -43,9 +16,6 @@ namespace junklite
         public float FinisherForceMultiplier { get; }
 
         public WeaponAttackExecutionSettings(
-            float delayBeforeAttack,
-            float animationLeadTime,
-            float attackOpenWindow,
             float downAttackFloatNormalized,
             float airAttackFloatNormalized,
             float enemyHitHitstopDuration,
@@ -53,9 +23,6 @@ namespace junklite
             float finisherForceMultiplier = 1f)
         {
             FinisherForceMultiplier = Mathf.Max(0f, finisherForceMultiplier);
-            DelayBeforeAttack = Mathf.Max(0f, delayBeforeAttack);
-            AnimationLeadTime = Mathf.Max(0f, animationLeadTime);
-            AttackOpenWindow = Mathf.Max(0f, attackOpenWindow);
             DownAttackFloatNormalized = Mathf.Clamp01(downAttackFloatNormalized);
             AirAttackFloatNormalized = Mathf.Clamp01(airAttackFloatNormalized);
             EnemyHitHitstopDuration = Mathf.Max(0f, enemyHitHitstopDuration);
@@ -84,10 +51,14 @@ namespace junklite
         public Collider FocusCollider { get; }
         /// <summary>Polled during the lunge; true ends it (reached the focus, or the focus is gone).</summary>
         public Func<bool> StopLunge { get; }
-        /// <summary>Real seconds from the clip start until its wind-up pause ends; the lunge waits for it. 0 = none.</summary>
-        public float WindupRelease { get; }
-        /// <summary>Real seconds the swing clip runs (with its hold and release). 0 = unknown.</summary>
+        /// <summary>Real seconds from the clip start until its wind-up hold releases; the lunge waits for it. 0 = none.</summary>
+        public float HoldRelease { get; }
+        /// <summary>Real seconds from the clip start until its first hitbox opens (its HitboxOn event). 0 = unknown.</summary>
+        public float FirstHitbox { get; }
+        /// <summary>Real seconds the swing clip runs (with its holds). 0 = unknown.</summary>
         public float ClipDuration { get; }
+        /// <summary>Hit-window id already used before this swing; only later windows belong to it.</summary>
+        public int HitboxWindowBaseline { get; }
 
         public WeaponAttackExecutionRequest(
             int executionId,
@@ -105,11 +76,15 @@ namespace junklite
             float gapCloseMaxSpeed = 0f,
             Collider focusCollider = null,
             Func<bool> stopLunge = null,
-            float windupRelease = 0f,
-            float clipDuration = 0f)
+            float holdRelease = 0f,
+            float firstHitbox = 0f,
+            float clipDuration = 0f,
+            int hitboxWindowBaseline = 0)
         {
-            WindupRelease = windupRelease;
+            HoldRelease = holdRelease;
+            FirstHitbox = firstHitbox;
             ClipDuration = clipDuration;
+            HitboxWindowBaseline = hitboxWindowBaseline;
             LungeDistance = lungeDistance;
             GapCloseMaxSpeed = gapCloseMaxSpeed;
             FocusCollider = focusCollider;
@@ -146,7 +121,9 @@ namespace junklite
         private readonly Action<EnemyCharacter, float> enemyHitApplied;
         private readonly Action environmentHit;
         private readonly Action<MeleeWeaponData.MeleeComboStep> playHitFeedback;
-        private readonly Func<string, float, float> warpHitDelay;
+        // Hit windows from the swing clip's Spine events: the latest window id, and the id open right now (0 = closed).
+        private readonly Func<int> latestHitboxWindow;
+        private readonly Func<int> openHitboxWindow;
         private readonly Action<AttackDirection, WeaponData> swingStarted;
         private readonly HashSet<int> processedReceivers = new();
 
@@ -162,7 +139,8 @@ namespace junklite
             Action<EnemyCharacter, float> enemyHitApplied,
             Action environmentHit,
             Action<MeleeWeaponData.MeleeComboStep> playHitFeedback,
-            Func<string, float, float> warpHitDelay = null,
+            Func<int> latestHitboxWindow = null,
+            Func<int> openHitboxWindow = null,
             Action<AttackDirection, WeaponData> swingStarted = null)
         {
             this.coroutineHost = coroutineHost;
@@ -176,7 +154,8 @@ namespace junklite
             this.enemyHitApplied = enemyHitApplied;
             this.environmentHit = environmentHit;
             this.playHitFeedback = playHitFeedback;
-            this.warpHitDelay = warpHitDelay;
+            this.latestHitboxWindow = latestHitboxWindow;
+            this.openHitboxWindow = openHitboxWindow;
             this.swingStarted = swingStarted;
         }
 
@@ -203,6 +182,8 @@ namespace junklite
         }
 
         private const float LungeEndMargin = 0.02f;
+        // A delayed lunge starts at least this long before the first hitbox, so it can still close the gap.
+        private const float LungeLeadBeforeHit = 0.1f;
         private const float MinLungeTime = 0.04f;
 
         private IEnumerator RunMelee(
@@ -213,24 +194,37 @@ namespace junklite
             float forwardPeak = step.forwardImpulse;
             float forwardDuration = step.forwardImpulseDuration;
 
-            // A step with a wind-up: planted through the pause, the lunge fires on the release.
-            float pushDelay = request.WindupRelease > 0f ? request.Settings.AnimationLeadTime + request.WindupRelease : 0f;
+            // A clip with a wind-up hold: planted through the slow-down, the lunge fires on the release,
+            // but always early enough to arrive before the hitbox opens.
+            float pushDelay = Mathf.Max(0f, request.HoldRelease);
+            if (request.FirstHitbox > 0f)
+                pushDelay = Mathf.Min(pushDelay, Mathf.Max(0f, request.FirstHitbox - LungeLeadBeforeHit));
+            // The leap (and a focused lunge) must arrive as the first hitbox opens.
+            float arriveBy = request.FirstHitbox > pushDelay ? request.FirstHitbox - pushDelay : 0f;
+            bool leaps = step.leapHeight > 0f && arriveBy > MinLungeTime;
 
             if (request.LungeDistance >= 0f)
             {
                 // Combat focus: travel exactly the chosen distance (0 = stand still). A gap close may
-                // run longer than authored, but must arrive while the hit window is still open.
-                float arriveBy = request.Settings.AnimationLeadTime + ResolveHitDelay(request, step) +
-                                 request.Settings.AttackOpenWindow * 0.5f - pushDelay;
+                // run longer than authored, but must arrive by the time the hitbox opens.
                 LungeWarp.Solve(step.forwardImpulse, step.forwardImpulseDuration, step.lungeCurve,
-                    request.LungeDistance, request.GapCloseMaxSpeed, arriveBy, out forwardPeak, out forwardDuration);
+                    request.LungeDistance, request.GapCloseMaxSpeed, arriveBy > 0f ? arriveBy : forwardDuration,
+                    out forwardPeak, out forwardDuration);
+
+                // Event hit windows are short: the focused lunge must be there when the hitbox opens,
+                // so a lunge that would still be travelling then runs faster over the time it has.
+                if (arriveBy > MinLungeTime && forwardDuration > arriveBy)
+                {
+                    forwardPeak *= forwardDuration / arriveBy;
+                    forwardDuration = arriveBy;
+                }
             }
 
             // The swing ending cancels the lunge: a lunge that would outlast it runs faster
             // over the time left, so the whole distance still lands (wind-ups start it late).
             if (request.ClipDuration > 0f)
             {
-                float timeLeft = request.Settings.AnimationLeadTime + request.ClipDuration - pushDelay - LungeEndMargin;
+                float timeLeft = request.ClipDuration - pushDelay - LungeEndMargin;
                 if (timeLeft > MinLungeTime && forwardDuration > timeLeft)
                 {
                     forwardPeak *= forwardDuration / timeLeft;
@@ -238,50 +232,51 @@ namespace junklite
                 }
             }
 
-            execution.StartOwned(motion.ApplyPush(
-                request.ExecutionId,
-                request.Direction,
-                request.Facing,
-                forwardPeak,
-                step.verticalImpulse,
-                forwardDuration,
-                step.lungeCurve,
-                request.StopLunge,
-                ownHorizontalAtZero: request.LungeDistance >= 0f,
-                startDelay: pushDelay));
+            if (leaps)
+            {
+                // A leaping finisher flies a fixed arc: the whole distance at a steady speed, landing
+                // on the hit. A focused enemy sets the distance (to hitting range); with none she leaps
+                // the authored lunge distance (not focus's short no-target step). Nothing stops her mid-air.
+                float distance = request.FocusCollider != null && request.LungeDistance >= 0f
+                    ? request.LungeDistance
+                    : LungeWarp.AuthoredDistance(step.forwardImpulse, step.forwardImpulseDuration, step.lungeCurve);
+                execution.StartOwned(motion.ApplyLeap(
+                    request.ExecutionId,
+                    request.Facing,
+                    distance,
+                    step.leapHeight,
+                    arriveBy,
+                    pushDelay));
+            }
+            else
+            {
+                execution.StartOwned(motion.ApplyPush(
+                    request.ExecutionId,
+                    request.Direction,
+                    request.Facing,
+                    forwardPeak,
+                    step.verticalImpulse,
+                    forwardDuration,
+                    step.lungeCurve,
+                    request.StopLunge,
+                    ownHorizontalAtZero: request.LungeDistance >= 0f,
+                    startDelay: pushDelay));
+            }
 
             // Air attacks stall the fall for part of the swing, then gravity resumes.
             float floatNormalized = request.Direction == AttackDirection.Down
                 ? request.Settings.DownAttackFloatNormalized
                 : request.Settings.AirAttackFloatNormalized;
-            if (!request.WasGrounded && floatNormalized > 0f)
+            if (!request.WasGrounded && floatNormalized > 0f && request.ClipDuration > 0f)
             {
-                float totalDuration = request.Settings.AnimationLeadTime +
-                                      ResolveHitDelay(request, step) +
-                                      request.Settings.AttackOpenWindow;
                 execution.StartOwned(motion.HoldAirAttackFloat(
                     request.ExecutionId,
-                    floatNormalized * totalDuration));
+                    floatNormalized * request.ClipDuration));
             }
-
-            if (request.Settings.AnimationLeadTime > 0f)
-                yield return new WaitForSeconds(request.Settings.AnimationLeadTime);
-
-            if (!execution.IsActive)
-                yield break;
 
             RequestAnimation(request);
             if (!execution.IsActive)
                 yield break;
-
-            float resolvedHitDelay = ResolveHitDelay(request, step);
-            if (resolvedHitDelay > 0f)
-                yield return new WaitForSeconds(resolvedHitDelay);
-
-            if (!execution.IsActive)
-                yield break;
-
-            swingStarted?.Invoke(request.Direction, request.WeaponData);
 
             bool isPiercing = step.piercing;
             float radius = step.hitRadius + request.FallbackRadius;
@@ -290,85 +285,114 @@ namespace junklite
                 : request.WeaponData.knockbackForce;
             if (step.reactionKind == HitReactionKind.Launch)
                 knockback *= request.Settings.FinisherForceMultiplier;
-            bool hasHitEnvironment = false;
-            float windowEnd = Time.time + request.Settings.AttackOpenWindow;
 
-            while (execution.IsActive && Time.time < windowEnd)
+            // Each HitboxOn opens a new window: one connect per window (Mantis 1 hits twice).
+            int handledWindow = request.HitboxWindowBaseline;
+            bool swung = false;
+            while (execution.IsActive)
             {
-                // Follow the player: lunges and air attacks move during the window.
-                Vector3 hitOrigin = ResolveHitOrigin(request);
-                WeaponHitDetectionResult hitResult = hitResolver.Detect(
-                    hitOrigin,
-                    radius,
-                    isPiercing,
-                    playerTransform.position,
-                    request.FocusCollider);
-
-                if (hitResult.Type == AttackHitResult.Enemy)
+                int window = latestHitboxWindow != null ? latestHitboxWindow() : handledWindow + 1;
+                if (window == handledWindow)
                 {
-                    bool damageApplied = isPiercing && hitResult.AllTargets != null
-                        ? DealDamageToAll(request, hitResult.AllTargets, hitResult.AllTargetCount, step.damageMultiplier, knockback, step.reactionKind)
-                        : hitResult.Target != null &&
-                          DealDamage(request, hitResult.Target, step.damageMultiplier, knockback, step.reactionKind).WasApplied;
-
-                    if (damageApplied)
-                    {
-                        playHitFeedback?.Invoke(step);
-                        // The step's own hit-stop wins, so the lunge freeze matches the time freeze.
-                        execution.StartOwned(motion.ApplyHitstop(
-                            request.ExecutionId,
-                            step.feel.hitstop > 0f
-                                ? step.feel.hitstop
-                                : step.reactionKind != HitReactionKind.Flinch
-                                    ? request.Settings.LaunchHitstopDuration
-                                    : request.Settings.EnemyHitHitstopDuration));
-                        // A focused slide follows the knockback: no recoil to cut it short.
-                        bool followsTarget = request.FocusCollider != null && step.focusedSlide > 0f;
-                        if (!followsTarget)
-                            motion.ApplyImmediateRecoil(
-                                request.ExecutionId,
-                                request.Direction,
-                                request.Facing,
-                                step.hitRecoil);
-                    }
-
-                    yield break;
+                    yield return null;
+                    continue;
                 }
 
-                // The overlap also touches the floor under the player whenever the sphere
-                // reaches below the feet; only geometry on the swing line counts as struck.
-                if (hitResult.Type == AttackHitResult.Environment && !hasHitEnvironment &&
-                    TryResolveEnvironmentImpact(request, hitOrigin, radius, out Vector3 impactPoint))
+                handledWindow = window;
+                if (!swung)
                 {
-                    hasHitEnvironment = true;
-                    Vector3 attackDirection = GetAttackDirection(request);
-                    if (CombatEffectsManager.Instance != null)
-                    {
-                        CombatEffectsManager.Instance.SpawnEnvHitParticle(
-                            impactPoint,
-                            attackDirection);
-                        CombatEffectsManager.Instance.SpawnHitCross(impactPoint);
-                        environmentHit?.Invoke();
-                    }
-
-                    motion.ApplyImmediateRecoil(
-                        request.ExecutionId,
-                        request.Direction,
-                        request.Facing,
-                        step.hitRecoil);
+                    swung = true;
+                    swingStarted?.Invoke(request.Direction, request.WeaponData);
                 }
 
-                yield return null;
+                // At least one check, even if the window opened and closed inside one frame.
+                bool hasHitEnvironment = false;
+                do
+                {
+                    if (DetectAndApply(execution, request, step, isPiercing, radius, knockback, ref hasHitEnvironment))
+                        break;
+                    yield return null;
+                } while (execution.IsActive && WindowStillOpen(window));
             }
         }
 
-        // Authored against the plain clip; the warp moves it with the clip's Hold and Release so the hit stays on the visual hit.
-        private float ResolveHitDelay(WeaponAttackExecutionRequest request, MeleeWeaponData.MeleeComboStep step)
+        private bool WindowStillOpen(int window) =>
+            openHitboxWindow == null || openHitboxWindow() == window;
+
+        // One hit check this frame. True when an enemy was struck (this window is done).
+        private bool DetectAndApply(
+            Execution execution,
+            WeaponAttackExecutionRequest request,
+            MeleeWeaponData.MeleeComboStep step,
+            bool isPiercing,
+            float radius,
+            Vector2 knockback,
+            ref bool hasHitEnvironment)
         {
-            float authored = step.hitDelay > 0f
-                ? step.hitDelay
-                : Mathf.Max(0f, request.Settings.DelayBeforeAttack - request.Settings.AnimationLeadTime);
-            return warpHitDelay != null ? warpHitDelay(request.AnimationName, authored) : authored;
+            // Follow the player: lunges and air attacks move during the window.
+            Vector3 hitOrigin = ResolveHitOrigin(request);
+            WeaponHitDetectionResult hitResult = hitResolver.Detect(
+                hitOrigin,
+                radius,
+                isPiercing,
+                playerTransform.position,
+                request.FocusCollider);
+
+            if (hitResult.Type == AttackHitResult.Enemy)
+            {
+                bool damageApplied = isPiercing && hitResult.AllTargets != null
+                    ? DealDamageToAll(request, hitResult.AllTargets, hitResult.AllTargetCount, step.damageMultiplier, knockback, step.reactionKind)
+                    : hitResult.Target != null &&
+                      DealDamage(request, hitResult.Target, step.damageMultiplier, knockback, step.reactionKind).WasApplied;
+
+                if (damageApplied)
+                {
+                    playHitFeedback?.Invoke(step);
+                    // The step's own hit-stop wins, so the lunge freeze matches the time freeze.
+                    execution.StartOwned(motion.ApplyHitstop(
+                        request.ExecutionId,
+                        step.feel.hitstop > 0f
+                            ? step.feel.hitstop
+                            : step.reactionKind != HitReactionKind.Flinch
+                                ? request.Settings.LaunchHitstopDuration
+                                : request.Settings.EnemyHitHitstopDuration));
+                    // A focused slide follows the knockback, and a leap is mid-air: no recoil to cut them short.
+                    bool followsTarget = request.FocusCollider != null && step.focusedSlide > 0f;
+                    if (!followsTarget && step.leapHeight <= 0f)
+                        motion.ApplyImmediateRecoil(
+                            request.ExecutionId,
+                            request.Direction,
+                            request.Facing,
+                            step.hitRecoil);
+                }
+
+                return true;
+            }
+
+            // The overlap also touches the floor under the player whenever the sphere
+            // reaches below the feet; only geometry on the swing line counts as struck.
+            if (hitResult.Type == AttackHitResult.Environment && !hasHitEnvironment &&
+                TryResolveEnvironmentImpact(request, hitOrigin, radius, out Vector3 impactPoint))
+            {
+                hasHitEnvironment = true;
+                Vector3 attackDirection = GetAttackDirection(request);
+                if (CombatEffectsManager.Instance != null)
+                {
+                    CombatEffectsManager.Instance.SpawnEnvHitParticle(
+                        impactPoint,
+                        attackDirection);
+                    CombatEffectsManager.Instance.SpawnHitCross(impactPoint);
+                    environmentHit?.Invoke();
+                }
+
+                motion.ApplyImmediateRecoil(
+                    request.ExecutionId,
+                    request.Direction,
+                    request.Facing,
+                    step.hitRecoil);
+            }
+
+            return false;
         }
 
         private void RequestAnimation(WeaponAttackExecutionRequest request)

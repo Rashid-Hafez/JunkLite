@@ -63,14 +63,6 @@ namespace junklite
                  "No press: she goes back to idle and the combo resets.")]
         [SerializeField] private float comboWindow = 0.2f;
 
-        [Header("Attack Hit Window")]
-        [SerializeField] private float delayBeforeAttack = 0.1f;
-        [Tooltip("How long after impulse fires before the attack animation plays.")]
-        [SerializeField] private float animationLeadTime = 0.05f;
-        [SerializeField]
-        [Tooltip("Time that the collision stays open to deliver the attack")]
-        private float attackOpenWindow = 0.3f;
-
         [Header("Down Attack Float")]
         [SerializeField]
         [Range(0f, 1f)]
@@ -137,10 +129,10 @@ namespace junklite
         private bool bufferedGrounded;
         private float bufferTimer;
 
-        // Recovery cancel: the swing can be cut short by a jump or dash once it has
-        // connected, or once its hit window has passed if it missed. Startup and the
-        // active frames stay committed; the player buffers the press until then.
-        private float attackCancelableTime;
+        // Recovery cancel: the swing can be cut short by a jump or dash once its last hit
+        // window has connected, or has closed if it missed (the clip's HitboxOff). Startup
+        // and the active frames stay committed; the player buffers the press until then.
+        private bool attackHitConfirmed;
 
         // Upgrade-driven multipliers (1 = authored values). Set by PlayerCharacter from runtime stats.
         private float attackSpeedMultiplier = 1f;
@@ -181,7 +173,11 @@ namespace junklite
         }
 
         /// <summary>True while attacking and past the committed part of the swing.</summary>
-        public bool IsAttackCancelable => isAttacking && Time.time >= attackCancelableTime;
+        public bool IsAttackCancelable => isAttacking && !IsInHitboxWindow &&
+            (attackHitConfirmed || spineController == null || spineController.AttackHitboxesDone);
+
+        /// <summary>A hit window (HitboxOn..HitboxOff) is open: the swing is animation-locked, nothing cancels it.</summary>
+        public bool IsInHitboxWindow => isAttacking && spineController != null && spineController.OpenHitboxWindow > 0;
 
         public AttackDirection CurrentAttackDirection => currentAttackDir;
         public float Facing => controller != null ? controller.FacingSign : Mathf.Sign(playerTransform.localScale.x);
@@ -276,7 +272,8 @@ namespace junklite
                 (enemy, damage) => OnEnemyHit?.Invoke(enemy, damage),
                 () => OnEnvironmentHit?.Invoke(),
                 PlayHitFeedback,
-                WarpHitDelay,
+                () => spineController != null ? spineController.LatestHitboxWindow : 0,
+                () => spineController != null ? spineController.OpenHitboxWindow : 0,
                 (dir, weapon) => AttackSwing?.Invoke(dir, weapon));
 
             EnsureCombatState();
@@ -479,26 +476,17 @@ namespace junklite
                     playerState.MarkAirAttackUsed();
             }
 
-            float windupRelease = 0f;
-            float clipDuration = 0f;
-            if (spineController != null)
-            {
-                MeleeWeaponData.MeleeComboStep holdStep = default;
-                bool hasStep = data is MeleeWeaponData melee && melee.TryGetMeleeStep(dir, comboIndex, isGrounded, out holdStep);
-                spineController.SetAttackWindup(hasStep ? holdStep.windupHold : 0f, hasStep ? holdStep.windupAt : 0f, animName,
-                    hasStep ? holdStep.windupReleaseSpeed : 0f, hasStep && holdStep.windupIgnoreClipEvents);
-                if (hasStep && holdStep.windupHold > 0f)
-                    windupRelease = spineController.GetWindupReleaseTime(animName);
-                clipDuration = spineController.GetAttackRealDuration(animName);
-            }
+            // Timing comes from the clip's own Spine events (Hold, HitboxOn, HitboxOff).
+            SpineAnimationController.AttackClipInfo clipInfo = default;
+            spineController?.TryGetAttackClipInfo(animName, out clipInfo);
+            int hitboxBaseline = spineController != null ? spineController.LatestHitboxWindow : 0;
             if (dir == AttackDirection.Up)
                 lastUpAttackTime = Time.time;
 
             stringHoldUntil = -1f;
             isAttacking = true;
             attackAnimationRequested = false;
-            attackCancelableTime = Time.time + animationLeadTime + delayBeforeAttack + attackOpenWindow +
-                                   (spineController != null ? spineController.GetAttackHoldDuration(animName) : 0f);
+            attackHitConfirmed = false;
             activeWeaponData = data;
             currentAttackDir = dir;
             currentComboIndex = comboIndex;
@@ -526,9 +514,6 @@ namespace junklite
                 Facing,
                 FacingAxis,
                 new WeaponAttackExecutionSettings(
-                    delayBeforeAttack,
-                    animationLeadTime,
-                    attackOpenWindow,
                     downAttackFloatNormalized,
                     airAttackFloatNormalized,
                     dir == AttackDirection.Up ? upLaunchHitstop : enemyHitHitstopDuration,
@@ -538,8 +523,10 @@ namespace junklite
                 combatFocus != null ? combatFocus.GapCloseMaxSpeed : 0f,
                 focusCollider,
                 stopLunge,
-                windupRelease,
-                clipDuration);
+                clipInfo.HoldRelease,
+                clipInfo.FirstHitbox,
+                clipInfo.Duration,
+                hitboxBaseline);
 
             activeAttackExecution = attackExecutor?.Prepare(executionRequest);
             if (activeAttackExecution == null)
@@ -628,7 +615,7 @@ namespace junklite
         /// <summary>True while this manager's attack holds the player's input lock.</summary>
         public bool HoldsAttackInputLock => attackInputLockApplied;
 
-        /// <summary>Parry cuts any attack at any point (startup, hit window, recovery or string hold) and resets the combo.</summary>
+        /// <summary>Parry cuts the attack (startup, Hold, recovery or string hold; ParryHandler never calls it mid-hitbox) and resets the combo.</summary>
         public void CancelForParry()
         {
             EndStringHold();
@@ -644,7 +631,7 @@ namespace junklite
         {
             if (!isAttacking)
                 return true;
-            if (Time.time < attackCancelableTime)
+            if (!IsAttackCancelable)
                 return false;
 
             OnAttackInterrupted();
@@ -721,9 +708,6 @@ namespace junklite
                 OnAttackAnimationComplete();
             }
         }
-
-        private float WarpHitDelay(string animationName, float hitDelay) =>
-            spineController != null ? spineController.WarpAttackDelay(animationName, hitDelay) : hitDelay;
 
         private bool IsCurrentAttackExecution(int executionId)
         {
@@ -813,9 +797,9 @@ namespace junklite
 
         private void PlayHitFeedback(MeleeWeaponData.MeleeComboStep step)
         {
-            // The swing connected: its recovery can be cancelled into a jump or dash now.
-            if (isAttacking)
-                attackCancelableTime = Mathf.Min(attackCancelableTime, Time.time);
+            // The last hit of the swing connected: its recovery can be cancelled into a jump or dash now.
+            if (isAttacking && (spineController == null || spineController.AttackOnLastHitbox))
+                attackHitConfirmed = true;
 
             // Hitting something in the air earns air time: fall slowly with the target.
             if (controller != null && playerState != null && !playerState.IsGrounded &&

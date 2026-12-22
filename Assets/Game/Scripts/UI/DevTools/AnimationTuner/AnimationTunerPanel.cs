@@ -361,7 +361,7 @@ namespace junklite
                 return;
             rowsBuilt = true;
 
-            foreach (TuningSection section in SpineTuningFields.Sections)
+            foreach (TuningSection section in session != null ? session.Sections : SpineTuningFields.Sections)
             {
                 var view = new SectionView { Section = section, Expanded = sections.Count == 0 };
                 view.Header = Instantiate(sectionHeaderTemplate, rowContainer);

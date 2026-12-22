@@ -6,13 +6,9 @@ using Object = UnityEngine.Object;
 
 namespace junklite.Tests
 {
-    /// <summary>The pure rules behind the player's locomotion clips, attack holds, stop slide, push and wall-jump walls.</summary>
+    /// <summary>The pure rules behind the player's locomotion clips, stop slide, push and wall-jump walls.</summary>
     public sealed class PlayerAnimationRulesTests
     {
-        private const float HoldDuration = 0.12f;
-        private const float ReleaseSpeed = 1.35f;
-        private const float FistScale = 1.62f;
-
         private readonly List<Object> owned = new();
 
         [TearDown]
@@ -45,47 +41,6 @@ namespace junklite.Tests
         {
             Assert.That(SpineAnimationController.ShouldPlayTurnClip(0.1f, 5f, 0.15f, 0.35f), Is.False, "barely running");
             Assert.That(SpineAnimationController.ShouldPlayTurnClip(1f, 0.2f, 0.15f, 0.35f), Is.False, "inside the cooldown");
-        }
-
-        // ----- Hold / Release timing (Attack_Punch_Combo_3: Hold 0, Release 0.133, length 0.5) -----
-
-        [Test]
-        public void ClipWithoutEventsKeepsItsDelay()
-        {
-            Assert.That(AttackHoldTiming.WarpDelay(0.14f, FistScale, -1f, -1f, HoldDuration, ReleaseSpeed), Is.EqualTo(0.14f).Within(1e-5f));
-        }
-
-        [Test]
-        public void HitAfterTheHoldWaitsForTheHold()
-        {
-            // The authored hit lands just before Release, so only the pause moves it.
-            float delay = AttackHoldTiming.WarpDelay(0.08f, FistScale, 0f, 0.1333f, HoldDuration, ReleaseSpeed);
-            Assert.That(delay, Is.EqualTo(0.08f + HoldDuration).Within(1e-5f));
-        }
-
-        [Test]
-        public void HitAfterReleaseAlsoComesSoonerByTheFasterClip()
-        {
-            float hitClipTime = 0.3f;
-            float delay = AttackHoldTiming.WarpDelay(hitClipTime / FistScale, FistScale, 0f, 0.1333f, HoldDuration, ReleaseSpeed);
-            float expected = HoldDuration + 0.1333f / FistScale + (hitClipTime - 0.1333f) / (FistScale * ReleaseSpeed);
-            Assert.That(delay, Is.EqualTo(expected).Within(1e-5f));
-        }
-
-        [Test]
-        public void HitBeforeTheHoldIsUntouched()
-        {
-            // Attack_Gun_1: Hold 0.233, Release 0.3.
-            Assert.That(AttackHoldTiming.WarpDelay(0.1f, 1f, 0.2333f, 0.3f, HoldDuration, ReleaseSpeed), Is.EqualTo(0.1f).Within(1e-5f));
-        }
-
-        [Test]
-        public void WholeSwingStaysCloseToItsPlainLength()
-        {
-            float plain = 0.5f / FistScale;
-            float warped = AttackHoldTiming.WarpDelay(plain, FistScale, 0f, 0.1333f, HoldDuration, ReleaseSpeed);
-            Assert.That(warped, Is.GreaterThan(plain));
-            Assert.That(warped - plain, Is.LessThan(0.08f), "the hold is mostly paid back by the faster finish");
         }
 
         // ----- Stop slide -----

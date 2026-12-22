@@ -543,6 +543,8 @@ GameObject:
   - component: {fileID: 6398093697843198250}
   - component: {fileID: 1349168148444408981}
   - component: {fileID: 7430832049677210199}
+  - component: {fileID: 6178576717690189145}
+  - component: {fileID: 8135989773845919611}
   m_Layer: 16
   m_Name: Cass_R
   m_TagString: Untagged
@@ -641,7 +643,7 @@ MonoBehaviour:
   pmaVertexColors: 1
   clearStateOnDisable: 0
   tintBlack: 0
-  singleSubmesh: 1
+  singleSubmesh: 0
   fixDrawOrder: 1
   addNormals: 1
   calculateTangents: 0
@@ -752,6 +754,45 @@ MonoBehaviour:
   pivotForward: 0.6
   allowVertical: 0
   teleportSpeed: 120
+--- !u!114 &6178576717690189145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2536999190816804530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26947ae098a8447408d80c0c86e35b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonRendererCustomMaterials
+  skeletonRenderer: {fileID: 662421342743219216}
+  customSlotMaterials:
+  - overrideDisabled: 0
+    slotName: SlashFX
+    material: {fileID: 2100000, guid: c6c3c7b4e56834873946059a00cdd986, type: 2}
+  - overrideDisabled: 0
+    slotName: SlashFX2
+    material: {fileID: 2100000, guid: c6c3c7b4e56834873946059a00cdd986, type: 2}
+  customMaterialOverrides:
+  - overrideDisabled: 1
+    originalMaterial: {fileID: 2100000, guid: a675b97e1fc794fa7b807f5b688935e0, type: 2}
+    replacementMaterial: {fileID: 0}
+--- !u!114 &8135989773845919611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2536999190816804530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e26ccb5d163b4414b2dc701c36564b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SolidFxSlots
+  slots:
+  - SlashFX
+  - SlashFX2
 --- !u!1 &3139515997621657487
 GameObject:
   m_ObjectHideFlags: 0
@@ -945,7 +986,8 @@ MonoBehaviour:
   clips:
   - Attack_Punch_Mantis_1
   - Attack_Punch_Mantis_3
-  hideSlashSlot: SlashFX
+  - Attack_Punch_Mantis_4
+  hideSlashSlot: 
   bladeAttachment: Mantis
   bladeSlots:
   - LeftForearm
@@ -6788,9 +6830,6 @@ MonoBehaviour:
   upLaunchHitstop: 0.05
   attackCooldown: 0.2
   comboWindow: 0.2
-  delayBeforeAttack: 0
-  animationLeadTime: 0.05
-  attackOpenWindow: 0.28
   downAttackFloatNormalized: 0.5
   airAttackFloatNormalized: 1
   facingLockDuration: 0.25
@@ -7123,6 +7162,7 @@ MonoBehaviour:
   dash: Dash
   stun: Hurt
   death: Death
+  sideDeath: Death_New
   knockdown: Death_New
   grabbed: Grabbed
   interact: Interact
@@ -7171,11 +7211,60 @@ MonoBehaviour:
   attackToAttackBlend: 0
   attackMixOut: 0.1
   attackMixOutDelay: 0.2
-  fistAttackTimeScale: 1.75
-  weaponAttackTimeScale: 2
+  fistAttackTimeScale: 1.5
+  weaponAttackTimeScale: 1.7
   downAttackTimeScale: 2
-  attackHoldDuration: 0.12
-  attackReleaseSpeed: 1.6
+  holdSlowSpeed: 0.4
+  holdSlowEndsAtHit: 0
+  attackClipTimings:
+  - clip: Attack_Punch_Mantis_1
+    holdSeconds: 0
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Mantis_2
+    holdSeconds: 0.3
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Mantis_3
+    holdSeconds: 0.3
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Mantis_4
+    holdSeconds: 0
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Combo_1
+    holdSeconds: 0.12
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Combo_2
+    holdSeconds: 0.12
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Punch_Combo_3
+    holdSeconds: 0.12
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Up
+    holdSeconds: 0.15
+    hitboxOnAt: 0
+    hitboxOffAt: 0
+  - clip: Attack_Air_Combo_1
+    holdSeconds: 0
+    hitboxOnAt: 0.16
+    hitboxOffAt: 0
+  - clip: Attack_Air_Combo_2
+    holdSeconds: 0
+    hitboxOnAt: 0.22
+    hitboxOffAt: 0
+  - clip: Attack_Air_Combo_3
+    holdSeconds: 0
+    hitboxOnAt: 0.32
+    hitboxOffAt: 0
+  - clip: Attack_Down
+    holdSeconds: 0
+    hitboxOnAt: 0
+    hitboxOffAt: 0
   windupSquash: 1
   holdSquashScale: {x: 1.02, y: 0.98}
   releaseStretchScale: {x: 0.98, y: 1.02}
@@ -7517,7 +7606,8 @@ MonoBehaviour:
   clips:
   - Attack_Punch_Mantis_1
   - Attack_Punch_Mantis_3
-  hideSlashSlot: SlashFX
+  - Attack_Punch_Mantis_4
+  hideSlashSlot: 
   bladeAttachment: Mantis
   bladeSlots:
   - LeftForearm
@@ -7729,6 +7819,8 @@ GameObject:
   - component: {fileID: 1684869031273181370}
   - component: {fileID: 6436053134282851266}
   - component: {fileID: 4832188928751487910}
+  - component: {fileID: 7744254284495209440}
+  - component: {fileID: 3473279239626706021}
   m_Layer: 16
   m_Name: Cass_L
   m_TagString: Untagged
@@ -7827,7 +7919,7 @@ MonoBehaviour:
   pmaVertexColors: 1
   clearStateOnDisable: 0
   tintBlack: 0
-  singleSubmesh: 1
+  singleSubmesh: 0
   fixDrawOrder: 1
   addNormals: 1
   calculateTangents: 0
@@ -7938,6 +8030,45 @@ MonoBehaviour:
   pivotForward: 0.6
   allowVertical: 0
   teleportSpeed: 120
+--- !u!114 &7744254284495209440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7872699426221196005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26947ae098a8447408d80c0c86e35b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonRendererCustomMaterials
+  skeletonRenderer: {fileID: 8782342096758303704}
+  customSlotMaterials:
+  - overrideDisabled: 0
+    slotName: SlashFX
+    material: {fileID: 2100000, guid: 8a91c6c176bfa48b188a4ac5b68c5e06, type: 2}
+  - overrideDisabled: 0
+    slotName: SlashFX2
+    material: {fileID: 2100000, guid: 8a91c6c176bfa48b188a4ac5b68c5e06, type: 2}
+  customMaterialOverrides:
+  - overrideDisabled: 1
+    originalMaterial: {fileID: 2100000, guid: 088d7cef66ab84d11937ff6e4e57a1ef, type: 2}
+    replacementMaterial: {fileID: 0}
+--- !u!114 &3473279239626706021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7872699426221196005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e26ccb5d163b4414b2dc701c36564b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JunkLite.Rendering.SolidFxSlots
+  slots:
+  - SlashFX
+  - SlashFX2
 --- !u!1 &8139246915902137412
 GameObject:
   m_ObjectHideFlags: 0

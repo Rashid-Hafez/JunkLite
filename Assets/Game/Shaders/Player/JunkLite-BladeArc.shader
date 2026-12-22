@@ -16,7 +16,7 @@ Shader "JunkLite/Player/Blade Arc"
         _Scratches("Scratches", Range(0, 1)) = 0.55
         _ScratchRows("Scratch Rows", Range(3, 40)) = 16
         [Header(Depth)]
-        _DepthPull("Pull In Front Of Body (world units)", Float) = 0.25
+        _DepthPull("Depth Pull (world units, + = in front of body, - = behind the pixel art)", Float) = -0.2
     }
     SubShader
     {

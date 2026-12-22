@@ -99,12 +99,34 @@ namespace junklite
                 GameInputManager.Instance.OnParry -= BeginParry;
         }
 
+        // A parry pressed while a hitbox is active waits for it to close (the swing is animation-locked).
+        private const float ParryBufferTime = 0.2f;
+        private float parryBufferedUntil = -1f;
+
+        private void Update()
+        {
+            if (parryBufferedUntil < 0f) return;
+            if (Time.time > parryBufferedUntil || parryActive) { parryBufferedUntil = -1f; return; }
+            if (weaponManager != null && weaponManager.IsInHitboxWindow) return;
+            parryBufferedUntil = -1f;
+            BeginParry();
+        }
+
         public void BeginParry()
         {
             // cannot parry while already in parry or when state disallows it
             if (parryActive) return;
-            if (playerState != null && !playerState.CanParry && !TryCancelAttackIntoParry())
-                return;
+            if (playerState != null && !playerState.CanParry)
+            {
+                // Hitbox active: no cancel. Keep the press briefly so the parry comes out as it closes.
+                if (weaponManager != null && weaponManager.IsInHitboxWindow)
+                {
+                    parryBufferedUntil = Time.time + ParryBufferTime;
+                    return;
+                }
+                if (!TryCancelAttackIntoParry()) return;
+            }
+            parryBufferedUntil = -1f;
 
             // kill any residual momentum so the player stops immediately
             controller?.StopAllVelocity();
@@ -114,13 +136,15 @@ namespace junklite
         }
 
         /// <summary>
-        /// Parry cuts any ground attack or combo-string hold. Only cancels when the attack is
-        /// the one thing blocking the parry, so a stunned or locked player keeps their swing.
+        /// Parry cuts a ground attack in its wind-up (Hold), startup, recovery or combo-string hold,
+        /// never while a hitbox is active. Only cancels when the attack is the one thing blocking
+        /// the parry, so a stunned or locked player keeps their swing.
         /// </summary>
         private bool TryCancelAttackIntoParry()
         {
             if (playerState == null || weaponManager == null) return false;
             if (!weaponManager.IsAttacking && !weaponManager.IsInStringHold) return false;
+            if (weaponManager.IsInHitboxWindow) return false;
             if (!playerState.CanParryIgnoringAttack(weaponManager.HoldsAttackInputLock)) return false;
 
             weaponManager.CancelForParry();

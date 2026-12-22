@@ -22,9 +22,9 @@ namespace JunkLite.Rendering
         static readonly int s_State = Shader.PropertyToID("_ArcState");
 
         [Tooltip("Clips that swing the blades. Others (kicks, punches, the Mantis_2 thrust) keep only their drawn art.")]
-        [SerializeField] string[] clips = { "Attack_Punch_Mantis_1", "Attack_Punch_Mantis_3" };
-        [Tooltip("Rig slot with the drawn white slash, hidden during these clips so there aren't two arcs. Empty = keep it.")]
-        [SpineSlot, SerializeField] string hideSlashSlot = "SlashFX";
+        [SerializeField] string[] clips = { "Attack_Punch_Mantis_1", "Attack_Punch_Mantis_3", "Attack_Punch_Mantis_4" };
+        [Tooltip("Rig slot with the drawn white slash, hidden during the arc clips if you want only the blue arc. Empty = keep the white pixel-art slash (default).")]
+        [SpineSlot, SerializeField] string hideSlashSlot = "";
         [Tooltip("Forearm attachments that show a blade (name contains this).")]
         [SerializeField] string bladeAttachment = "Mantis";
         [Tooltip("Slots that can hold a blade.")]

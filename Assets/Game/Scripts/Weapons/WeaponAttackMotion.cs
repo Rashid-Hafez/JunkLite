@@ -140,6 +140,80 @@ namespace junklite
                 ReleaseMotionAxes(ownsHorizontal && !lungeStopped, ownsVertical, right, up);
         }
 
+        /// <summary>
+        /// Leaping attack: after <paramref name="startDelay"/>, flies a parabola that covers
+        /// <paramref name="distance"/> along the lane and peaks <paramref name="height"/> above the
+        /// start, landing back at start height after <paramref name="duration"/> (the hit).
+        /// Gravity is off during the arc; it drives both axes itself.
+        /// </summary>
+        private const float LeapCatchUp = 2f;
+
+        public IEnumerator ApplyLeap(
+            int executionId,
+            float facing,
+            float distance,
+            float height,
+            float duration,
+            float startDelay = 0f)
+        {
+            if (!IsCurrent(executionId) || controller == null || duration <= 0f || height <= 0f)
+                yield break;
+
+            Vector3 right = controller.transform.right.normalized;
+            Vector3 up = controller.transform.up.normalized;
+            AcquireMotionAxes(true, true);
+
+            // Wind-up: planted until the release.
+            for (float waited = 0f; waited < startDelay; waited += Time.deltaTime)
+            {
+                if (!IsCurrent(executionId)) yield break;
+                Vector3 held = controller.Velocity;
+                controller.SetVelocity(held - right * Vector3.Dot(held, right));
+                yield return null;
+            }
+            if (!IsCurrent(executionId)) yield break;
+
+            float launchSpeed = 4f * height / duration;   // y(t) = 4h·(t/T)·(1 - t/T)
+            float laneDistance = Mathf.Max(0f, distance) * facing;
+            // Blocked mid-arc (wall, door, enemy): the error grows, so cap the catch-up speed or she'd tunnel.
+            float maxLane = Mathf.Abs(laneDistance) / duration * LeapCatchUp;
+            float maxUp = launchSpeed * LeapCatchUp;
+            Vector3 origin = controller.transform.position;
+            BeginGravityOverride(executionId, 0f);
+
+            // Steer toward where the arc should be one frame from now, so physics-step lag and
+            // frame hitches can't make her land late (after the hit) or short.
+            float elapsed = 0f;
+            while (elapsed < duration && IsCurrent(executionId))
+            {
+                float dt = Time.deltaTime;
+                if (dt > 0f) // hit-stop freezes the arc
+                {
+                    float s = Mathf.Clamp01((elapsed + dt) / duration);
+                    Vector3 offset = controller.transform.position - origin;
+                    float laneVelocity = Mathf.Clamp((laneDistance * s - Vector3.Dot(offset, right)) / dt, -maxLane, maxLane);
+                    float upVelocity = Mathf.Clamp((4f * height * s * (1f - s) - Vector3.Dot(offset, up)) / dt, -maxUp, maxUp);
+                    Vector3 depth = Vector3.Project(controller.Velocity, controller.transform.forward.normalized);
+                    controller.SetVelocity(right * laneVelocity + up * upVelocity + depth);
+                }
+                yield return null;
+                elapsed += Time.deltaTime;
+            }
+
+            // Physics applies the last steer one step late: give it a frame to land on the end point.
+            if (IsCurrent(executionId)) yield return null;
+
+            if (!IsCurrent(executionId)) yield break;
+            EndGravityOverride(executionId);
+            // Keep falling at the arc's landing speed; the floor stops her where she started.
+            Vector3 end = controller.Velocity;
+            end -= right * Vector3.Dot(end, right);
+            end -= up * Vector3.Dot(end, up);
+            controller.SetVelocity(end - up * launchSpeed);
+            horizontalMotionOwners = Mathf.Max(0, horizontalMotionOwners - 1);
+            verticalMotionOwners = Mathf.Max(0, verticalMotionOwners - 1);
+        }
+
         public IEnumerator ApplySmoothRecoil(
             int executionId,
             AttackDirection direction,

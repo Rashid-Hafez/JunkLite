@@ -44,6 +44,7 @@ namespace junklite
             "Locomotion Settings",
             "Attack Animation Settings",
             "Wind-up Squash & Stretch"
+            // "Attack Clip Timing" is a per-clip table: SectionsFor builds its rows from the live controller.
         };
 
         private static List<TuningSection> cached;
@@ -101,6 +102,70 @@ namespace junklite
 
             sections.RemoveAll(s => s.Fields.Count == 0);
             return sections;
+        }
+
+        /// <summary>
+        /// The fixed sections plus one "Attack Clip Timing" section built from this controller's per-clip
+        /// table: each clip's hold, and the hitbox open/close times for clips without HitboxOn events.
+        /// Rows are keyed by SerializedProperty path, so a respawned player maps onto the same rows.
+        /// </summary>
+        public static IReadOnlyList<TuningSection> SectionsFor(SpineAnimationController target)
+        {
+            if (target == null) return Sections;
+            var list = new List<TuningSection>(Sections);
+            TuningSection clips = BuildClipSection(target);
+            if (clips.Fields.Count == 0) return list;
+
+            int attackIndex = list.FindIndex(s => s.Title == "Attack Animation Settings");
+            list.Insert(attackIndex >= 0 ? attackIndex + 1 : list.Count, clips);
+            return list;
+        }
+
+        private static TuningSection BuildClipSection(SpineAnimationController target)
+        {
+            var section = new TuningSection { Title = "Attack Clip Timing" };
+            var serialized = new SerializedObject(target);
+            SerializedProperty table = serialized.FindProperty("attackClipTimings");
+            if (table == null || !table.isArray) return section;
+
+            for (int i = 0; i < table.arraySize; i++)
+            {
+                SerializedProperty row = table.GetArrayElementAtIndex(i);
+                string clip = row.FindPropertyRelative("clip").stringValue;
+                if (string.IsNullOrEmpty(clip)) continue;
+                string prefix = $"{table.propertyPath}.Array.data[{i}].";
+
+                section.Fields.Add(new TuningField
+                {
+                    Path = prefix + "holdSeconds",
+                    Label = $"{clip} Hold",
+                    Help = $"Seconds {clip} pauses at each of its Hold events (Spine), planted, before the swing goes on. 0 = no pause.",
+                    Kind = TuningFieldKind.Float,
+                    Min = 0f,
+                    Max = 1f
+                });
+
+                if (target.ClipHasHitboxEvents(clip)) continue;
+                section.Fields.Add(new TuningField
+                {
+                    Path = prefix + "hitboxOnAt",
+                    Label = $"{clip} Hitbox On At",
+                    Help = $"{clip} has no HitboxOn event: clip seconds where its hitbox opens. 0 = at the start.",
+                    Kind = TuningFieldKind.Float,
+                    Min = 0f,
+                    Max = 1.5f
+                });
+                section.Fields.Add(new TuningField
+                {
+                    Path = prefix + "hitboxOffAt",
+                    Label = $"{clip} Hitbox Off At",
+                    Help = $"{clip} has no HitboxOff event: clip seconds where its hitbox closes. 0 = at the clip's end.",
+                    Kind = TuningFieldKind.Float,
+                    Min = 0f,
+                    Max = 1.5f
+                });
+            }
+            return section;
         }
 
         private static TuningSection StartSection(string header, List<TuningSection> sections)

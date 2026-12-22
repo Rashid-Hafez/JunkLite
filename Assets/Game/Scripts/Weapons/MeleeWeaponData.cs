@@ -61,16 +61,10 @@ namespace junklite
             public float forwardImpulseDuration;
             [Tooltip("Velocity curve over the lunge duration. Left = start, Right = end. Default ease-out if left empty.")]
             public AnimationCurve lungeCurve;
-            [Tooltip("Wind-up: seconds the clip pauses at its Hold event, with the player planted. The lunge fires on release. " +
-                     "0 = the player's default hold (SpineAnimationController.attackHoldDuration). Clips without a Hold event ignore it.")]
-            [Min(0f)] public float windupHold;
-            [Tooltip("Clips with no Hold event: clip seconds where the wind-up pause happens (the pulled-back pose). " +
-                     "After it the rest of the swing runs at SpineAnimationController.attackReleaseSpeed. Needs windupHold.")]
-            [Min(0f)] public float windupAt;
-            [Tooltip("Pause at windupAt even when the clip has its own Hold/Release events (they are ignored for this step). Needs windupHold.")]
-            public bool windupIgnoreClipEvents;
-            [Tooltip("Speed of the swing after the wind-up pause, times its normal speed. 0 = SpineAnimationController.attackReleaseSpeed, 1 = normal speed.")]
-            [Min(0f)] public float windupReleaseSpeed;
+            [Tooltip("Leaping attack: arc height in metres. She jumps forward on the swing's release (its Hold, else the start), " +
+                     "flies the lunge distance at a steady speed and lands as the first HitboxOn fires. Focus sets the distance. " +
+                     "0 = a normal ground lunge.")]
+            [Min(0f)] public float leapHeight;
             [Tooltip("How far the combat-focus slide goes, times the usual (no target: noTargetLungeDistance; focused: up to hitting range). 0 or 1 = usual. 1.1 = 10% further.")]
             [Min(0f)] public float lungeDistanceScale;
             [Tooltip("Focused only: she slides at least this far (m) on this hit, even when already in reach, and keeps " +
@@ -81,8 +75,6 @@ namespace junklite
             public float LungeScale => lungeDistanceScale > 0f ? lungeDistanceScale : 1f;
 
             [Header("On Hit")]
-            [Tooltip("Delay after lunge starts before the hitbox opens. Tune this to match when the sword visually connects. Measure on the plain clip: a clip's Hold and Release events shift it automatically.")]
-            public float hitDelay;
             [Tooltip("Horizontal recoil applied to the player on a successful hit.")]
             public float hitRecoil;
             [Tooltip("Override the weapon's base knockback for this step. Useful for combo finishers.")]
